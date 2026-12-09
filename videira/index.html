@@ -396,7 +396,7 @@ function ficha(id){
   ${admin?'':`<div class="lock">${LOCK}<span>Algumas informações desta ficha ficam só para a coordenação.</span></div>`}
   <label>Etapa</label><div class="stp">${ET.map((e,j)=>`<button data-act="etapa" data-id="${esc(p.id)}" data-k="${e.k}" style="${j==i?`background:${e.c};border-color:${e.c};color:#fff`:''}">${e.n}</button>`).join('')}</div>
   ${admin?`<label for="respIn">Responsável pelo contato</label><div class="row"><input id="respIn" class="grow" style="width:auto" list="dlResp" value="${esc(p.resp||'')}" placeholder="Nome de quem vai ligar"><button class="btn ghost sm" data-act="resp" data-id="${esc(p.id)}">Salvar</button></div><datalist id="dlResp">${[...new Set(db.pessoas.flatMap(x=>[x.por,x.resp]).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:(p.resp?`<p class="small mut" style="margin:10px 0 0">Responsável: <b>${esc(p.resp)}</b></p>`:'')}
-  <label>${c?'Célula':'Células mais perto de casa'}</label>
+  <label>${c?'Célula':'Células mais perto de casa'}</label>${!c&&!BZ[p.bairro]&&bairroDe(p.bairro)=='Centro'&&norm(p.bairro)!='centro'?'<p class="small mut" style="margin:0 0 8px">Mora fora da lista de bairros ('+esc(p.bairro)+'). As distâncias são a partir do Centro: confira com a pessoa qual célula fica melhor.</p>':''}
   ${c?`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]}"></span><b class="grow">${esc(c.lider)}</b><span class="km">${km(dist(p.lat,p.lng,c.lat,c.lng))}</span></div><div class="mut small" style="margin:4px 0 10px">${cLine(c)} ${kidsB(c)}</div><div class="row">${c.tel?`<a class="btn wa sm grow" href="${wa(c.tel,msgL(p,c))}" target="_blank" rel="noopener">Avisar o líder</a>`:'<span class="small mut grow">A coordenação avisa o líder.</span>'}<button class="btn ghost sm" data-act="trocar" data-id="${esc(p.id)}">Trocar célula</button></div></div>`
   :`<div class="sug">${near.map(({c,d})=>`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]}"></span><b class="grow">${esc(c.lider)}</b><span class="km">${km(d)}</span></div><div class="mut small" style="margin:4px 0 10px">${cLine(c)} ${kidsB(c)}</div><button class="btn sm full" data-act="enc" data-id="${esc(p.id)}" data-c="${c.id}">Encaminhar para esta célula</button></div>`).join('')}</div>${near[0]&&near[0].d>2.5?`<p class="small" style="color:#d9467f;font-weight:600">A célula mais perto fica a ${km(near[0].d)}. Esse bairro pode precisar de uma célula nova.</p>`:''}`}
   <label for="lemb">Lembrete para ligar</label><div class="row"><input id="lemb" type="date" value="${esc(p.lemb)}" class="grow" style="width:auto"><button class="btn ghost sm" data-act="lemb" data-id="${esc(p.id)}">Salvar</button></div>
@@ -415,10 +415,11 @@ function formFields(){
   <label>É a primeira vez na Videira?</label><div class="yn"><label><input type="radio" name="prim" value="1" checked> Sim</label><label><input type="radio" name="prim" value="0"> Não</label></div>
   <label for="nC">Estado civil</label><select id="nC" required><option value="">Escolha</option>${opts(CIVIL,'')}</select>
   <label for="nFi">Tem filhos? (opcional)</label><input id="nFi" placeholder="Ex.: 3 filhos, sem filhos">
-  <label for="nB">Bairro onde mora</label><select id="nB" required>${bOpts('')}</select>
+  <label for="nB">Bairro onde mora</label><select id="nB" required>${bOpts('').replace('</option>','</option><option value="__outro">Outro bairro ou cidade</option>')}</select>
+  <div id="nBoW" hidden><label for="nBo">Cidade e bairro</label><input id="nBo" placeholder="Ex.: Sertãozinho, Centro ou zona rural de Cravinhos"></div>
   <label for="nOr">Pedido de oração (opcional)</label><textarea id="nOr"></textarea>`;
 }
-function readForm(){return{nome:$('#nNome').value.trim(),tel:$('#nTel').value.trim(),b:$('#nB').value,civil:$('#nC').value,filhos:$('#nFi').value.trim(),prim:document.querySelector('input[name=prim]:checked').value=='1',orig:$('#nO').value.trim(),orac:$('#nOr').value.trim()}}
+function readForm(){return{nome:$('#nNome').value.trim(),tel:$('#nTel').value.trim(),b:$('#nB').value=='__outro'?$('#nBo').value.trim():$('#nB').value,civil:$('#nC').value,filhos:$('#nFi').value.trim(),prim:document.querySelector('input[name=prim]:checked').value=='1',orig:$('#nO').value.trim(),orac:$('#nOr').value.trim()}}
 function dupOf(f){const d=digits(f.tel),n=f.nome.toLowerCase();return db.pessoas.find(p=>(d.length>=8&&digits(p.tel).endsWith(d.slice(-8)))||p.nome.toLowerCase()==n)}
 async function enviar(d,por,btn){
   if(!API){const p=addPessoa(d,por);toast('Cadastro salvo');return p}
@@ -428,7 +429,7 @@ async function enviar(d,por,btn){
   catch(e){toast(e.message=='dados'?'Confira o nome e o WhatsApp':'Não consegui enviar. Confira a internet e tente de novo.');return null}
   finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.lbl||'Salvar'}}
 }
-function addPessoa(f,por){const b=BZ[f.b];const p={id:'p'+Date.now(),nome:f.nome,tel:f.tel,bairro:f.b,lat:b[1]+(Math.random()-.5)*.007,lng:b[2]+(Math.random()-.5)*.007,civil:f.civil,filhos:f.filhos,prim:f.prim,orig:f.orig,etapa:'novo',por,resp:'',data:today(),hora:pad(new Date().getHours())+':'+pad(new Date().getMinutes()),celula:null,orac:f.orac,lemb:'',notas:[]};db.pessoas.push(p);save();return p}
+function addPessoa(f,por){const b=BZ[f.b]||BZ[bairroDe(f.b)];const p={id:'p'+Date.now(),nome:f.nome,tel:f.tel,bairro:f.b,lat:b[1]+(Math.random()-.5)*.007,lng:b[2]+(Math.random()-.5)*.007,civil:f.civil,filhos:f.filhos,prim:f.prim,orig:f.orig,etapa:'novo',por,resp:'',data:today(),hora:pad(new Date().getHours())+':'+pad(new Date().getMinutes()),celula:null,orac:f.orac,lemb:'',notas:[]};db.pessoas.push(p);save();return p}
 function vNovo(){
   $('#view').innerHTML=`<div class="vh"><h2>Novo cadastro</h2></div>
   <form id="fNovo" class="card">${formFields()}
@@ -650,6 +651,7 @@ document.addEventListener('submit',e=>{
     if(!old||old.bairro!=b){v.lat=BZ[b][1]+(Math.random()-.5)*.003;v.lng=BZ[b][2]+(Math.random()-.5)*.003;v.aprox=true}
     if(old)Object.assign(old,v);else{v.id='c'+Date.now();db.celulas.push(v)}save();closeSheet();if(S.tab=='celulas')renderCList();else renderView();toast(old?'Célula atualizada':'Célula cadastrada. Ajuste o local no mapa')}
 });
+document.addEventListener('change',e=>{if(e.target.id=='nB'){const o=e.target.value=='__outro';$('#nBoW').hidden=!o;$('#nBo').required=o;if(o)$('#nBo').focus()}});
 addEventListener('hashchange',render);
 render();refresh();
 }
