@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Conexão Videira</title>
+<meta name="claude:search" content="App de celular para a equipe da Conexão de uma igreja em células: cadastrar visitantes, conferir quem já foi cadastrado, chamar no WhatsApp e encaminhar cada pessoa para a célula mais perto de casa. Tem a lista de todas as células com líder, endereço, dia, horário e célula kids, um mapa ilustrado da cidade e uma área da coordenação com login. Visual roxo e verde-água, abas fixas embaixo, estilo mini CRM.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+/* VOICE: acolhedor e prático, app de bolso para a equipe da conexão
+   IDEA: a videira e seus ramos, cada pessoa ligada a uma célula perto de casa
+   PICTURE: o mapa de Ribeirão Preto com as células como cachos coloridos por dia da semana
+   COLOUR and TYPE: roxo #4d2a82, azul #6680cd, verde-água #72c4b4, marinho #131522; Plus Jakarta Sans
+   LAYOUT: mobile primeiro, faixa roxa no topo, abas fixas embaixo, fichas em gaveta */
+:root{color-scheme:light dark;--bg:light-dark(#f5f5fa,#11121d);--card:light-dark(#fff,#1b1c2a);--ink:light-dark(#131522,#eeeef6);--mut:light-dark(#5e6072,#a9abbd);--line:light-dark(#e3e3ee,#2e3042);--wine:light-dark(#4d2a82,#3b2068);--wine2:light-dark(#5b3fa0,#a99bf0);--leaf:#72c4b4;--leafd:light-dark(#2f8a78,#8fd9ca);--soft:light-dark(#eeecf8,#231e33);--mapbg:light-dark(#e9ece3,#191b18);--city:light-dark(#fbfbf8,#24262a);--road:light-dark(#d8cb9c,#5b543f);--hw:light-dark(#e3a73f,#8c6b2c);--water:light-dark(#8cc2e6,#2f5b7a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Plus Jakarta Sans",system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+h1,h2,h3{line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{width:100%;font-size:16px;min-height:46px;padding:10px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card)}
+textarea{min-height:84px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:12px;border:0;background:var(--wine);color:#fff;font-weight:700;cursor:pointer;text-decoration:none}
+.btn.leaf{background:var(--leaf);color:#0f2e28}.btn.ghost{background:var(--soft);color:var(--ink)}.btn.sm{min-height:40px;padding:8px 12px;font-size:14px}.btn.full{width:100%}.btn.danger{background:transparent;color:#c0392b;border:1.5px solid currentColor}
+.wa{background:#25d366;color:#08311a}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
+.mut{color:var(--mut)}.small{font-size:13px}
+.badge{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.badge i{width:8px;height:8px;border-radius:50%;background:currentColor}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 0 6px;scrollbar-width:none}
+.chip{flex:none;min-height:40px;padding:8px 14px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--wine);border-color:var(--wine);color:#fff}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.grow{flex:1}
+.g2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.brand{display:inline-flex;flex-direction:column;background:#fff;color:#4d2a82;border-radius:12px;padding:6px 12px;line-height:1.05}
+.brand img{display:block;height:34px;width:auto}.brand.big{padding:8px 14px}.brand.big img{height:52px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{position:sticky;top:0;z-index:20;background:var(--wine);color:#fff;padding:10px max(4vw,14px);display:flex;align-items:center;gap:8px}
+.top .brand{padding:3px 8px}.top .brand img{height:30px}
+.top .sp{margin-left:auto}
+.tb{background:#ffffff1f;color:#fff;border:0;border-radius:10px;min-height:40px;padding:6px 11px;font-weight:600;font-size:13px;cursor:pointer;white-space:nowrap}
+.tb.on{background:var(--leaf);color:#0f2e28}
+.admstrip{background:var(--leaf);color:#0f2e28;font-size:13px;font-weight:700;text-align:center;padding:5px 12px}
+main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) calc(96px + env(safe-area-inset-bottom))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;font-weight:600;color:var(--mut);min-height:54px;cursor:pointer;border-radius:12px}
+.nav button svg{width:24px;height:24px}
+.nav button[aria-current=true]{color:var(--wine2)}
+.nav .plus span{width:46px;height:34px;border-radius:12px;background:var(--leaf);color:#0f2e28;display:grid;place-items:center}
+.vh{display:flex;align-items:end;justify-content:space-between;gap:10px;margin:4px 0 12px;flex-wrap:wrap}
+.vh h2{font-size:26px}
+.demo{font-size:13px;color:var(--mut);margin:0 0 12px}
+</style>
+<section id="shell">
+  <header class="top">
+    <span class="brand"><img src="logo.png" alt="Videira Igreja em Células, Ribeirão Preto"></span>
+    <button class="tb sp" data-act="nome" aria-label="Mudar seu nome"><span id="who">Seu nome</span></button>
+    <button class="tb" id="admBtn" data-act="adm">Coordenação</button>
+  </header>
+  <div class="admstrip" id="admStrip" hidden>Modo coordenação: você está vendo as informações restritas</div>
+  <main id="view"></main>
+  <nav class="nav" aria-label="Seções">
+    <button data-act="tab" data-id="pessoas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.8a3.3 3.3 0 0 1 0 6.4M18 14.8c1.9.7 3.1 2.4 3.5 5.2"/></svg>Pessoas</button>
+    <button data-act="tab" data-id="novo" class="plus"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Cadastrar</button>
+    <button data-act="tab" data-id="celulas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8.5" cy="8.5" r="3.2"/><circle cx="15.5" cy="8.5" r="3.2"/><circle cx="12" cy="14.5" r="3.2"/><path d="M12 2.5v2.8" stroke-linecap="round"/></svg>Células</button>
+    <button data-act="tab" data-id="mapa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></svg>Mapa</button>
+    <button data-act="tab" data-id="painel" id="navPainel" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Painel</button>
+  </nav>
+</section>
+
+<style>
+.vband{background:var(--wine);color:#fff;padding:22px max(5vw,18px) 60px;position:relative;overflow:hidden}
+.vband::after{content:"";position:absolute;right:-70px;top:-60px;width:230px;height:230px;border-radius:50%;background:#72c4b41f}
+.visit form{max-width:520px;margin:-34px auto 40px;position:relative}
+.yn{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.yn label{margin:0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-weight:600}
+.yn input{width:auto;min-height:0}
+.yn label:has(input:checked){border-color:var(--wine);background:var(--soft)}
+.consent{display:flex;gap:10px;align-items:flex-start;font-weight:500;font-size:14px}
+.consent input{width:22px;height:22px;min-height:0;flex:none;margin-top:2px;accent-color:var(--wine)}
+</style>
+<section id="visit" class="visit" hidden></section>
+
+<style>
+.list{display:grid;gap:10px}
+.pc{display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer;text-align:left;width:100%}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;flex:none;background:var(--soft);color:var(--wine2)}
+.pc .nm{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc .sub{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icobtn{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;flex:none;text-decoration:none}
+.icobtn svg{width:22px;height:22px}
+.search{position:relative;margin-bottom:10px}
+.search input{padding-left:42px}
+.search svg{position:absolute;left:13px;top:13px;width:20px;height:20px;color:var(--mut)}
+.empty{text-align:center;padding:36px 16px;color:var(--mut)}
+.ln{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0 10px;font-size:14px}
+.hello{display:grid;gap:8px;margin-bottom:14px;background:var(--soft);border:0}
+.lock{display:flex;gap:10px;align-items:center;font-size:13px;color:var(--mut);background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px}
+.lock svg{width:18px;height:18px;flex:none}
+</style>
+
+<style>
+.dh{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;margin:18px 2px 8px}
+.dh i{width:12px;height:12px;border-radius:50%}
+.cc{padding:14px;cursor:pointer}
+.cc .t{display:flex;gap:10px;align-items:center}
+.cc .t b{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hr{font-weight:800;font-size:15px;white-space:nowrap}
+.addr{font-size:13px;color:var(--mut);margin:4px 0 10px;overflow-wrap:anywhere}
+.kids{color:#b5541a;background:#f6a33b26}
+.aprox{color:#9a6b00;background:#e8b53b2e}
+</style>
+
+<style>
+.mtools{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.zoom{display:flex;margin-left:auto;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
+.zoom button{width:44px;height:42px;border:0;background:var(--card);font-size:20px;font-weight:700;cursor:pointer}
+.zoom button+button{border-left:1.5px solid var(--line)}
+.mwrap{position:relative;overflow:auto;border-radius:18px;border:1px solid var(--line);background:var(--mapbg);overscroll-behavior:contain}
+.mwrap svg{display:block;touch-action:pan-x pan-y}
+.mwrap.add svg{cursor:crosshair}
+.addbar{background:var(--leaf);color:#0f2e28;font-weight:700;font-size:14px;padding:10px 14px;border-radius:12px;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+.addbar button{margin-left:auto;background:#ffffff8c;border:0;border-radius:10px;min-height:38px;padding:6px 12px;font-weight:700;cursor:pointer}
+.legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:10px 2px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+.minfo{margin-top:12px}
+.dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+.sug{display:grid;gap:8px}
+.sug .card{padding:12px}
+.km{font-weight:800;font-size:15px;white-space:nowrap}
+</style>
+
+<style>
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+@media(min-width:640px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.kpi b{display:block;font-size:clamp(28px,8vw,36px);line-height:1;letter-spacing:-1px;margin-top:6px}
+.kpi span{font-size:13px;color:var(--mut);font-weight:600}
+.sec{margin-top:16px}
+.sec h3{font-size:18px;margin-bottom:10px}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:14px;margin:8px 0}
+.bar .tr{height:14px;border-radius:99px;background:var(--soft);overflow:hidden}
+.bar .tr i{display:block;height:100%;border-radius:99px}
+.bar b{text-align:right}
+.li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.li:first-of-type{border-top:0}
+.visitcard{background:var(--wine);color:#fff;border:0}
+.visitcard p{opacity:.85}
+</style>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:50;display:flex;align-items:flex-end;justify-content:center;background:#0008}
+.panel{background:var(--bg);width:100%;max-width:620px;max-height:90vh;overflow:auto;border-radius:22px 22px 0 0;padding:8px 18px calc(24px + env(safe-area-inset-bottom));animation:up .22s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.grab{width:44px;height:5px;border-radius:9px;background:var(--line);margin:4px auto 10px}
+.ph{display:flex;align-items:flex-start;gap:10px;margin-bottom:12px}
+.ph h2{font-size:24px}
+.x{margin-left:auto;width:44px;height:44px;border-radius:12px;border:0;background:var(--soft);font-size:22px;cursor:pointer;flex:none}
+.facts{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px 14px;font-size:14px}
+.facts span{display:block;color:var(--mut);font-size:12px;font-weight:600}
+.stp{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.stp button{flex:none;min-height:40px;padding:8px 12px;border-radius:99px;border:1.5px solid var(--line);background:var(--card);font-size:13px;font-weight:700;cursor:pointer}
+.notes{display:grid;gap:8px;margin-top:8px}
+.note{font-size:14px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.note span{display:block;font-size:12px;color:var(--mut)}
+.err{color:#c0392b;font-size:14px;font-weight:600;min-height:20px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:calc(92px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;font-size:14px;max-width:90vw;box-shadow:0 8px 24px #0004}
+</style>
+<div id="sheet" class="sheet" hidden><div class="panel" role="dialog" aria-modal="true" id="panel"></div></div>
+<div id="toast" class="toast" hidden role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const dAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return ymd(d)};
+const pY=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const since=s=>Math.round((pY(today())-pY(s))/864e5);
+const fmtD=s=>{const d=pY(s);return pad(d.getDate())+'/'+pad(d.getMonth()+1)};
+const ago=s=>{const n=since(s);return n<=0?'hoje':n==1?'ontem':`há ${n} dias`};
+const ini=n=>String(n).split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+
+/* Bairros de Ribeirão Preto com coordenadas aproximadas (OpenStreetMap) */
+const BAIRROS=[["Centro",-21.1781,-47.8094,1],["Campos Elíseos",-21.170,-47.811,0],["Vila Tibério",-21.1684,-47.8255,0],["Ipiranga",-21.1555,-47.8189,1],["Jardim Paulista",-21.1808,-47.7943,0],["Ribeirânia",-21.2042,-47.7815,1],["Nova Ribeirânia",-21.1956,-47.7815,0],["Jardim Irajá",-21.2055,-47.8028,0],["Alto da Boa Vista",-21.1928,-47.817,1],["Jardim Sumaré",-21.1945,-47.8097,0],["Jardim Califórnia",-21.2091,-47.8184,0],["Jardim Botânico",-21.2157,-47.7954,0],["Nova Aliança",-21.2179,-47.8214,0],["Vila do Golf",-21.2315,-47.8371,1],["Bonfim Paulista",-21.264,-47.8169,1],["City Ribeirão",-21.2156,-47.7811,0],["Vila Virgínia",-21.1845,-47.8277,0],["Sumarezinho",-21.1632,-47.8262,0],["Parque Ribeirão Preto",-21.1987,-47.8387,1],["Monte Alegre",-21.1621,-47.8321,0],["Jardim Paiva",-21.1515,-47.8465,0],["Quintino Facci II",-21.1175,-47.7914,1],["Simioni",-21.1127,-47.7983,0],["Lagoinha",-21.1925,-47.7665,1],["Jardim Zara",-21.1787,-47.7676,0],["Ribeirão Verde",-21.1264,-47.7467,1],["Planalto Verde",-21.1417,-47.837,1],["Jardim Guaporé",-21.2332,-47.7883,1],["Jardim Canadá",-21.2169,-47.8104,1],["Jardim Presidente Dutra",-21.1375,-47.8119,0],["Jardim São Luiz",-21.2017,-47.7975,0],["Cidade Universitária",-21.1668,-47.854,1],["Jardim Anhanguera",-21.2195,-47.7589,0],["Recreio Internacional",-21.1839,-47.7187,1],["Parque São Sebastião",-21.1853,-47.7484,0],["Dom Mielle",-21.1315,-47.8479,0],["Vivendas da Mata",-21.2161,-47.8619,0],["Parque dos Bandeirantes",-21.1786,-47.787,0],["Vila Seixas",-21.1868,-47.802,0],["Higienópolis",-21.1868,-47.8076,0],["Jardim América",-21.1927,-47.8049,0],["Jardim Independência",-21.1546,-47.7868,0],["Iguatemi",-21.2256,-47.8353,0],["Jardim Olhos D'Água",-21.2307,-47.8051,0],["Castelo Branco",-21.1984,-47.7706,0],["Jardim Interlagos",-21.1912,-47.7554,0],["Vila Recreio",-21.146,-47.8208,0],["Jardim Manoel Penna",-21.2148,-47.7663,0],["Jardim Itaú",-21.1809,-47.8671,0],["Jardim Jandaia",-21.1301,-47.8104,0],["Recreio das Acácias",-21.2383,-47.7797,0],["Valentina Figueiredo",-21.122,-47.808,0],["Alto do Castelo",-21.243,-47.792,0],["Terras de Florença",-21.245,-47.829,0],["Jardim Flórida",-21.16,-47.79,0],["Residencial San Marco",-21.25,-47.80,0],["Alto do Vale",-21.258,-47.824,0],["Village Anhanguera",-21.17,-47.875,0]];
+const BZ=Object.fromEntries(BAIRROS.map(b=>[b[0],b]));
+const ET=[{k:'novo',n:'Novo',c:'#d9467f'},{k:'cont',n:'Contatado',c:'#e0901a'},{k:'enc',n:'Encaminhado',c:'#2f80ed'},{k:'cel',n:'Na célula',c:'#6fa83a'},{k:'int',n:'Integrado',c:'#2e7d32'}];
+const ETI=Object.fromEntries(ET.map((e,i)=>[e.k,i]));
+const DIAS=['Segunda','Terça','Quarta','Quinta','Sexta','Sábado','Domingo'];
+const DC={Segunda:'#2f80ed',Terça:'#e0901a',Quarta:'#1f9e88',Quinta:'#d9467f',Sexta:'#a04cc0',Sábado:'#00a3a8',Domingo:'#6b7280'};
+const FAIXA=['Até 17','18–25','26–35','36–50','51+'];
+const CIVIL=['Solteiro(a)','Casado(a)','Divorciado(a)/Separado(a)','Viúvo(a)'];
+const ORIG=['Através de amigo','Família','Instagram','Passou na frente','Evento da igreja','Legendários'];
+/* Login da coordenação: telefones e endereços das células ficam criptografados (AES-GCM) e só abrem com o e-mail e a senha de um coordenador. */
+const CRYPT={"users":[{"e":"ghsilva2210@gmail.com","s":"Lz2vcCA1r5l8FmttVQX6hw==","i":"7NacPoLaQngzXLxs","w":"4cnUPWKhWzvO8QrrOWrKHxH6EUzh8MRsBYLbrlecKCGqLYu5ii2bYiPy08HFTmHg"},{"e":"davidccop@gmail.com","s":"AZILABCU0crZL6dzyD6w+w==","i":"BJZHr3R0WMgT/g8k","w":"1PTQI7sDkN0FEvP/2MVpF+s+vK5IMHbV/aejYgS2c3ncfHK9HnLJuZfOXx8yqLRg"}],"iv":"dwUtS2yma+1kzu1S","ct":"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"};
+const ub=t=>Uint8Array.from(atob(t),c=>c.charCodeAt(0));
+async function unlock(email,pw){
+  const u=CRYPT.users.find(x=>x.e==email.trim().toLowerCase());if(!u||!crypto.subtle)return null;
+  try{const sub=crypto.subtle,base=await sub.importKey('raw',new TextEncoder().encode(pw),'PBKDF2',false,['deriveKey']);
+    const kek=await sub.deriveKey({name:'PBKDF2',salt:ub(u.s),iterations:250000,hash:'SHA-256'},base,{name:'AES-GCM',length:256},false,['decrypt']);
+    const raw=await sub.decrypt({name:'AES-GCM',iv:ub(u.i)},kek,ub(u.w));
+    const k=await sub.importKey('raw',raw,'AES-GCM',false,['decrypt']);
+    return JSON.parse(new TextDecoder().decode(await sub.decrypt({name:'AES-GCM',iv:ub(CRYPT.iv)},k,ub(CRYPT.ct))));
+  }catch(e){return null}
+}
+/* Campos da ficha que só a coordenação vê */
+const RESTRITO=['civil','filhos','orac'];
+const K='conexao-videira';
+
+/* Células da planilha "Células Videira" (respostas do formulário) */
+const CEL0=[
+["Adriano Ximenea","","","Jardim Guaporé","Quarta","19:30",1,-21.23322,-47.78831,0],
+["Adriano Ximenes","","","Jardim Guaporé","Quarta","19:30",1,-21.23342,-47.78861,0],
+["Arcileu Ramos Bosque","","","Jardim Canadá","Segunda","19:30",1,-21.21748,-47.8101,0],
+["Bruno Valadão","","","Parque Ribeirão Preto","Quarta","19:45",1,-21.19868,-47.83875,1],
+["Cadu Nascimento","","","Parque Ribeirão Preto","Segunda","19:30",1,-21.19808,-47.83935,1],
+["Caio Tristan","","","Jardim Canadá","Segunda","19:30",1,-21.2163,-47.8109,0],
+["Carmo Dias","","","Alto do Castelo","Quarta","19:30",1,-21.243,-47.792,1],
+["Danilo Fuzetto","","","Lagoinha","Quarta","19:30",1,-21.19253,-47.76654,1],
+["Diego Prandini Faria de Morais","","","Jardim Presidente Dutra","Quarta","20:00",1,-21.13575,-47.81572,0],
+["Diogo Correa","","","Jardim Canadá","Segunda","19:30",1,-21.21625,-47.81304,0],
+["Elton Luiz Hungaro de Carvalho","","","Parque Ribeirão Preto","Terça","20:00",1,-21.19836,-47.84542,0],
+["Everaldo Ozorio Valadares","","","Jardim São Luiz","Terça","20:00",0,-21.20173,-47.79812,0],
+["Fabio Ribeiro","","","Jardim Guaporé","Quarta","19:30",1,-21.23282,-47.78791,1],
+["Gabriel Silveira Paiva","","","Ribeirânia","Segunda","08:00",0,-21.2106,-47.77478,0],
+["Geraldo (Gera)","","","Cidade Universitária","Segunda","20:00",1,-21.15954,-47.84377,0],
+["Geraldo Júnior","","","Recreio das Acácias","Quarta","19:30",0,-21.23832,-47.77968,0],
+["Gabriel Archangelo","","","Alto da Boa Vista","Terça","20:00",1,-21.20292,-47.81604,0],
+["Gustavo Silva","","","Ribeirânia","Quarta","20:00",1,-21.20822,-47.77236,0],
+["Hedy Bernini","","","Planalto Verde","Segunda","20:00",0,-21.14171,-47.83695,1],
+["Hedy Bernini","","","Ribeirânia","Segunda","20:00",0,-21.2109,-47.77508,0],
+["Izael","","","Vila do Golf","Segunda","19:30",1,-21.25412,-47.83588,0],
+["Jeferson Silva","","","Jardim Irajá","Quarta","19:30",1,-21.20538,-47.80645,0],
+["João Pedro","","","Alto da Boa Vista","Quarta","20:00",1,-21.19963,-47.82326,0],
+["José Pasqualete Jr.","","","Terras de Florença","Quarta","19:30",0,-21.245,-47.829,1],
+["Lohan Raulino","","","Jardim Anhanguera","Quarta","19:30",0,-21.18429,-47.75811,0],
+["Maikon Delmondes","","","Recreio Internacional","Quarta","19:30",1,-21.18393,-47.71874,1],
+["Marco Antonio Santana","","","Jardim Flórida","Quarta","19:30",1,-21.16,-47.79,1],
+["Marcos Lima Benevides","","","Vila Tibério","Terça","20:00",1,-21.17188,-47.81768,0],
+["Murilo Macario","","","Jardim São Luiz","Quarta","19:30",0,-21.20167,-47.79671,0],
+["Onilto Gonçalves de Almeida","","","Residencial San Marco","Segunda","20:00",1,-21.25,-47.8,1],
+["Paulo","","","Alto do Vale","Quarta","20:00",1,-21.258,-47.824,1],
+["Paulo Alberto Marsola Junior","","","Parque São Sebastião","Segunda","20:15",0,-21.1807,-47.73993,0],
+["Rafael Capellari Luccas","","","Bonfim Paulista","Quarta","19:30",1,-21.26214,-47.80395,0],
+["Raimundo Oliveira","","","Alto da Boa Vista","Quarta","20:00",0,-21.19933,-47.82366,1],
+["Renan de Carli Palermo","","","Alto da Boa Vista","Quarta","20:00",1,-21.19795,-47.8147,0],
+["Ricardo Luchetti","","","Vila do Golf","Quarta","19:30",1,-21.25452,-47.83548,0],
+["Rodrigo Caride","","","Jardim São Luiz","Segunda","20:20",1,-21.2025,-47.7955,1],
+["Thiago Moura","","","Village Anhanguera","Segunda","19:30",1,-21.17,-47.875,1],
+["Tiago Bastos","","","Dom Mielle","Segunda","19:30",1,-21.13145,-47.84793,0],
+["Tiago Saccuman","","","Jardim Sumaré","Quarta","19:30",1,-21.18486,-47.81681,0],
+["Victor Belotti","","","Vivendas da Mata","Quarta","19:30",1,-21.21612,-47.86192,0],
+["Wagner Rodrigues Netto","","","Parque dos Bandeirantes","Quarta","19:30",1,-21.17863,-47.78697,0]];
+
+function seed(){
+  const celulas=CEL0.map((r,i)=>({id:'c'+(i+1),lider:r[0],tel:r[1],end:r[2],bairro:r[3],dia:r[4],hora:r[5],kids:!!r[6],lat:r[7],lng:r[8],aprox:!!r[9]}));
+  let n=0;
+  const P=(nome,tel,b,orig,civil,filhos,por,data,hora='')=>({id:'p'+(++n),nome,tel,bairro:b,lat:BZ[b][1]+((n*37)%9-4)*.0009,lng:BZ[b][2]+((n*53)%9-4)*.0009,orig,civil,filhos,prim:null,etapa:'novo',por,resp:'',data,hora,celula:null,orac:'',lemb:'',notas:[]});
+  const pessoas=[];
+  return {pessoas,celulas};
+}
+
+let db=null;
+try{db=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!db||!db.pessoas||!db.celulas)db=seed();
+const LS={get:(k,d)=>{try{return localStorage.getItem(K+k)??d}catch(e){return d}},set:(k,v)=>{try{v==null?localStorage.removeItem(K+k):localStorage.setItem(K+k,v)}catch(e){}}};
+let admin=LS.get('-adm','')=='1',quem=LS.get('-nome','');
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(db))}catch(e){}};
+function mergeSec(sec){for(const c of db.celulas){const x=sec[c.id];if(x){if(!c.tel)c.tel=x.tel;if(!c.end)c.end=x.end}}}
+function stripSec(){let sec={};try{sec=JSON.parse(LS.get('-sec','{}'))}catch(e){}for(const c of db.celulas)if(sec[c.id]){c.tel='';c.end=''}save();LS.set('-sec',null)}
+if(admin){try{mergeSec(JSON.parse(LS.get('-sec','{}')))}catch(e){}}
+/* Ligação com a planilha (Apps Script). Vazio = modo local, só neste aparelho. */
+const API='https://script.google.com/macros/s/AKfycbyvnm8vbNLpHOj3xl1RcTc9RjxvZdXriRTlzNQ4FlKk6TgwkcJV5gQOSseEArDTuA/exec';
+let codigo=LS.get('-code',''),token='';
+try{token=admin?JSON.parse(LS.get('-sec','{}')).__token||'':''}catch(e){}
+const podeLer=()=>!API||!!codigo||!!token;
+async function api(q){const r=await fetch(API,{method:'POST',body:JSON.stringify({...q,codigo,token,quem:quem?p1(quem):''})});return r.json()}
+const ymdBR=t=>{const m=String(t||'').match(/(\d{2})\/(\d{2})\/(\d{4})/);return m?`${m[3]}-${m[2]}-${m[1]}`:''};
+const brYMD=t=>t?t.split('-').reverse().join('/'):'';
+const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
+function bairroDe(t){const n=norm(t);const b=BAIRROS.find(x=>n.startsWith(norm(x[0])))||BAIRROS.find(x=>n.includes(norm(x[0])));return b?b[0]:'Centro'}
+function fromSrv(o){const b=bairroDe(o.bairro),h=[...String(o.id)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);const ek=(ET.find(e=>e.n==o.etapa)||ET[0]).k;
+  return{id:o.id,nome:o.nome,tel:o.tel,bairro:o.bairro||b,lat:BZ[b][1]+((h%9)-4)*.0009,lng:BZ[b][2]+(((h>>4)%9)-4)*.0009,prim:o.prim=='Sim'?true:o.prim=='Não'?false:null,orig:o.orig,civil:o.civil||'',filhos:o.filhos||'',orac:o.orac||'',por:o.por,resp:o.resp,etapa:ek,data:ymdBR(o.data)||today(),hora:(String(o.data).match(/\d{2}:\d{2}/)||[''])[0],celula:o.celula||null,lemb:ymdBR(o.lemb),notas:String(o.notas||'').split('\n').filter(Boolean).map(raw=>({raw}))}}
+let carregando=false,erroRede='';
+function fromCel(o){const lb=o.lat==null||o.lng==null,b=bairroDe(o.bairro);
+  return{id:o.id,lider:String(o.lider||'').trim(),tel:o.tel||'',end:o.end||'',bairro:String(o.bairro||'').trim()||b,dia:DIAS.find(d=>norm(o.dia).startsWith(norm(d)))||String(o.dia||''),hora:String(o.hora||'').slice(0,5),kids:/^s/i.test(o.kids||''),lat:lb?BZ[b][1]:o.lat,lng:lb?BZ[b][2]:o.lng,aprox:lb||!!o.aprox}}
+async function refreshCel(){try{const r=await api({acao:'celulas'});if(r.ok&&r.celulas.length){db.celulas=r.celulas.map(fromCel);save()}}catch(e){}}
+async function refresh(){
+  if(!API)return;
+  await refreshCel();
+  if(!podeLer()){if(['celulas','mapa'].includes(S.tab)&&$('#sheet').hidden)renderView();return}
+  carregando=true;
+  try{const r=await api({acao:'listar'});
+    if(r.ok){db.pessoas=r.pessoas.map(fromSrv);erroRede='';save()}
+    else if(r.erro=='codigo'){codigo='';LS.set('-code',null)}
+  }catch(e){erroRede='Sem conexão com a planilha. Mostrando a última lista salva neste celular.'}
+  carregando=false;if(['pessoas','painel','mapa','celulas'].includes(S.tab)&&$('#sheet').hidden&&!S.move)renderView();
+}
+function sync(p,c){if(!API)return;api({acao:'atualizar',id:p.id,...c}).then(r=>{if(!r.ok)toast(r.erro=='coord'?'Só a coordenação pode fazer isso':'Não salvou na planilha. Tente de novo.')}).catch(()=>toast('Sem conexão: a mudança não foi para a planilha'))}
+setInterval(()=>{if(!document.hidden)refresh()},60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+const S={tab:'pessoas',f:'todas',q:'',cq:'',cf:'todas',zoom:1,lc:true,lp:true,heat:false,sel:null,focus:null,add:false,move:null,center:null};
+
+const R=Math.PI/180;
+const dist=(a,b,c,d)=>{const x=Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+const nearest=(la,ln,n=3)=>db.celulas.map(c=>({c,d:dist(la,ln,c.lat,c.lng)})).sort((a,b)=>a.d-b.d).slice(0,n);
+const km=d=>d<1?Math.round(d*1000)+' m':d.toFixed(1).replace('.',',')+' km';
+const digits=t=>String(t||'').replace(/\D/g,'').replace(/^0+/,'');
+const fone=t=>{const d=digits(t);return d.length==11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length==10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:t};
+const wa=(t,m)=>`https://wa.me/55${digits(t)}?text=${encodeURIComponent(m)}`;
+const cel=id=>db.celulas.find(c=>c.id==id);
+const per=id=>db.pessoas.find(p=>p.id==id);
+const hr=h=>String(h||'').replace(':','h').replace(/h00$/,'h');
+const p1=n=>String(n||'').split(' ')[0];
+const badge=k=>{const e=ET[ETI[k]];return `<span class="badge" style="color:${e.c};background:${e.c}1f"><i></i>${e.n}</span>`};
+const opts=(a,v)=>a.map(x=>`<option${x==v?' selected':''}>${esc(x)}</option>`).join('');
+const bOpts=v=>`<option value="">Escolha o bairro</option>`+[...BAIRROS].sort((a,b)=>a[0].localeCompare(b[0])).map(b=>`<option${b[0]==v?' selected':''}>${esc(b[0])}</option>`).join('');
+const cLine=c=>`${esc(c.bairro)} · ${esc(c.dia)} ${hr(c.hora)}`;
+const kidsB=c=>c.kids?'<span class="badge kids">Kids</span>':'';
+const WAI=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>`;
+const LOCK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>`;
+
+let tt;
+function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,2600)}
+function openSheet(h){$('#panel').innerHTML='<div class="grab"></div>'+h;$('#sheet').hidden=false;document.body.style.overflow='hidden'}
+function closeSheet(){$('#sheet').hidden=true;document.body.style.overflow=''}
+const eu=()=>quem?p1(quem)+', ':'';
+const msgP=p=>`Oi ${p1(p.nome)}! Aqui é ${eu()}da Conexão da Videira Ribeirão Preto. Foi uma alegria ter você com a gente no culto! Posso te contar sobre as células que acontecem perto da sua casa?`;
+const msgL=(p,c)=>`Oi ${p1(c.lider)}! Aqui é ${eu()}da Conexão. Encaminhei para a sua célula a ${p.nome}, do bairro ${p.bairro}, WhatsApp ${fone(p.tel)}. Consegue chamar essa semana? Obrigado!`;
+
+function render(){
+  const v=location.hash=='#visitante';
+  $('#visit').hidden=!v;$('#shell').hidden=v;
+  if(v){scrollTo(0,0);return renderVisit()}
+  if(!admin&&S.tab=='painel')S.tab='pessoas';
+  $('#who').textContent=quem?p1(quem):'Seu nome';
+  $('#admBtn').textContent=admin?'Sair':'Coordenação';
+  $('#admBtn').classList.toggle('on',admin);
+  $('#admStrip').hidden=!admin;
+  $('#navPainel').hidden=!admin;
+  $('.nav').style.gridTemplateColumns=`repeat(${admin?5:4},minmax(0,1fr))`;
+  renderView();
+}
+function renderView(){
+  document.querySelectorAll('.nav button').forEach(b=>b.setAttribute('aria-current',b.dataset.id==S.tab));
+  ({pessoas:vPessoas,novo:vNovo,celulas:vCelulas,mapa:vMapa,painel:vPainel})[S.tab]();
+}
+
+/* ---------- PESSOAS ---------- */
+function vPessoas(){
+  if(!podeLer()){$('#view').innerHTML=`<div class="vh"><h2>Visitantes</h2></div>
+  <form id="fCode" class="card"><b>Digite o código da equipe</b><p class="small mut" style="margin:6px 0 0">Para proteger os dados dos visitantes, a lista só aparece com o código da Conexão. Você digita uma vez e o celular lembra. Para cadastrar não precisa.</p>
+  <label for="cCode">Código da equipe</label><input id="cCode" autocomplete="off" autocapitalize="characters" required>
+  <div class="err" id="cErr" role="alert"></div><button class="btn full">Ver a lista</button></form>`;return}
+  const P=db.pessoas;
+  const ch=[['todas','Todas',P.length],...ET.map(e=>[e.k,e.n,P.filter(p=>p.etapa==e.k).length]),['lemb','Ligar hoje',P.filter(p=>p.lemb&&p.lemb<=today()).length]];
+  $('#view').innerHTML=`${quem?'':`<form id="fNome" class="card hello"><b>Como você se chama?</b><span class="small mut">Seu nome vai nas mensagens de WhatsApp e no "cadastrado por". Fica salvo só neste celular.</span><div class="row"><input id="hNome" class="grow" style="width:auto" placeholder="Seu nome" autocomplete="given-name" required><button class="btn sm">Salvar</button></div></form>`}
+  <div class="vh"><h2>Visitantes</h2>${admin?`<button class="btn ghost sm" data-act="copy">Copiar planilha</button>`:''}</div>
+  <p class="demo">${erroRede?esc(erroRede):carregando&&!P.length?'Carregando a lista da planilha…':API?'Busque pelo nome ou telefone para ver se a pessoa já foi cadastrada. A lista vem da planilha da Conexão.':'Busque pelo nome ou telefone para ver se a pessoa já foi cadastrada. Os dados ficam salvos só neste aparelho.'}</p>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Buscar nome, bairro ou telefone" value="${esc(S.q)}" aria-label="Buscar"></div>
+  <div class="chips" role="group" aria-label="Filtrar">${ch.map(([k,n,c])=>`<button class="chip" data-act="f" data-id="${k}" aria-pressed="${S.f==k}">${n} · ${c}</button>`).join('')}</div>
+  <div id="plist"></div>`;
+  $('#q').addEventListener('input',e=>{S.q=e.target.value;renderList()});
+  renderList();
+}
+function renderList(){
+  const q=S.q.trim().toLowerCase(),qd=digits(S.q);
+  let L=db.pessoas.filter(p=>S.f=='lemb'?p.lemb&&p.lemb<=today():S.f=='todas'||p.etapa==S.f)
+    .filter(p=>!q||(p.nome+' '+p.bairro).toLowerCase().includes(q)||(qd.length>=4&&digits(p.tel).includes(qd)));
+  L.sort((a,b)=>(b.data+(b.hora||'')).localeCompare(a.data+(a.hora||'')));
+  $('#plist').innerHTML=`<div class="ln mut"><span>${L.length} ${L.length==1?'pessoa':'pessoas'}</span></div>`+(L.length?`<div class="list">${L.map(p=>{const e=ET[ETI[p.etapa]];return `<div class="card pc" data-act="open" data-id="${esc(p.id)}" role="button" tabindex="0">
+    <div class="av" style="box-shadow:inset 0 0 0 2.5px ${e.c}">${esc(ini(p.nome))}</div>
+    <div class="grow"><div class="nm">${esc(p.nome)}</div><div class="sub">${esc(p.bairro)} · ${ago(p.data)}${p.por?' · por '+esc(p1(p.por)):''}${p.lemb&&p.lemb<=today()?' · <b style="color:#d9467f">ligar hoje</b>':''}</div><div style="margin-top:4px">${badge(p.etapa)}</div></div>
+    <a class="icobtn wa" href="${wa(p.tel,msgP(p))}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(p.nome)}">${WAI}</a></div>`}).join('')}</div>`:`<div class="empty card">${q?'Ninguém cadastrado com esse nome ou telefone ainda.':'Ninguém aqui por enquanto.'}</div>`);
+}
+
+/* ---------- FICHA ---------- */
+function ficha(id){
+  const p=per(id);if(!p)return closeSheet();
+  const near=nearest(p.lat,p.lng,3),c=p.celula&&cel(p.celula),i=ETI[p.etapa];
+  const F=(k,lab,v)=>(!RESTRITO.includes(k)||admin)?`<div${k=='orac'?' style="grid-column:1/-1"':''}><span>${lab}</span>${esc(v)}</div>`:'';
+  openSheet(`<div class="ph"><div class="av" style="width:52px;height:52px;font-size:18px">${esc(ini(p.nome))}</div><div class="grow"><h2>${esc(p.nome)}</h2><div class="mut small">Cadastrado ${ago(p.data)} · ${fmtD(p.data)}${p.hora?' às '+esc(p.hora):''}${p.por?' · por '+esc(p.por):''}</div></div><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <div class="row" style="margin-bottom:14px"><a class="btn wa grow" href="${wa(p.tel,msgP(p))}" target="_blank" rel="noopener">${WAI.replace('<svg','<svg width="20" height="20"')} Chamar no WhatsApp</a><button class="btn ghost" data-act="vermapa" data-id="${esc(p.id)}">Ver no mapa</button></div>
+  <div class="card facts">${F('tel','Contato',fone(p.tel))}${F('bairro','Bairro',p.bairro)}${F('prim','Primeira vez na Videira',p.prim==null?'Não informado':p.prim?'Sim':'Não')}${F('orig','Como chegou na igreja',p.orig||'—')}${F('civil','Estado civil',p.civil||'—')}${F('filhos','Filhos',p.filhos||'—')}${p.orac?F('orac','Pedido de oração',p.orac):''}</div>
+  ${admin?'':`<div class="lock">${LOCK}<span>Algumas informações desta ficha ficam só para a coordenação.</span></div>`}
+  <label>Etapa</label><div class="stp">${ET.map((e,j)=>`<button data-act="etapa" data-id="${esc(p.id)}" data-k="${e.k}" style="${j==i?`background:${e.c};border-color:${e.c};color:#fff`:''}">${e.n}</button>`).join('')}</div>
+  ${admin?`<label for="respIn">Responsável pelo contato</label><div class="row"><input id="respIn" class="grow" style="width:auto" list="dlResp" value="${esc(p.resp||'')}" placeholder="Nome de quem vai ligar"><button class="btn ghost sm" data-act="resp" data-id="${esc(p.id)}">Salvar</button></div><datalist id="dlResp">${[...new Set(db.pessoas.flatMap(x=>[x.por,x.resp]).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:(p.resp?`<p class="small mut" style="margin:10px 0 0">Responsável: <b>${esc(p.resp)}</b></p>`:'')}
+  <label>${c?'Célula':'Células mais perto de casa'}</label>
+  ${c?`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]}"></span><b class="grow">${esc(c.lider)}</b><span class="km">${km(dist(p.lat,p.lng,c.lat,c.lng))}</span></div><div class="mut small" style="margin:4px 0 10px">${cLine(c)} ${kidsB(c)}</div><div class="row">${c.tel?`<a class="btn wa sm grow" href="${wa(c.tel,msgL(p,c))}" target="_blank" rel="noopener">Avisar o líder</a>`:'<span class="small mut grow">A coordenação avisa o líder.</span>'}<button class="btn ghost sm" data-act="trocar" data-id="${esc(p.id)}">Trocar célula</button></div></div>`
+  :`<div class="sug">${near.map(({c,d})=>`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]}"></span><b class="grow">${esc(c.lider)}</b><span class="km">${km(d)}</span></div><div class="mut small" style="margin:4px 0 10px">${cLine(c)} ${kidsB(c)}</div><button class="btn sm full" data-act="enc" data-id="${esc(p.id)}" data-c="${c.id}">Encaminhar para esta célula</button></div>`).join('')}</div>${near[0]&&near[0].d>2.5?`<p class="small" style="color:#d9467f;font-weight:600">A célula mais perto fica a ${km(near[0].d)}. Esse bairro pode precisar de uma célula nova.</p>`:''}`}
+  <label for="lemb">Lembrete para ligar</label><div class="row"><input id="lemb" type="date" value="${esc(p.lemb)}" class="grow" style="width:auto"><button class="btn ghost sm" data-act="lemb" data-id="${esc(p.id)}">Salvar</button></div>
+  <label for="nt">Anotações</label>
+  <form id="fNota" data-id="${esc(p.id)}" class="row"><input id="nt" class="grow" style="width:auto" placeholder="Ex.: atendeu, vai na quarta" required><button class="btn sm">Anotar</button></form>
+  <div class="notes">${(p.notas||[]).slice().reverse().map(n=>n.raw?`<div class="note">${esc(n.raw)}</div>`:`<div class="note"><span>${fmtD(n.d)}${n.q?' · '+esc(n.q):''}</span>${esc(n.t)}</div>`).join('')||'<p class="small mut">Sem anotações ainda.</p>'}</div>
+  ${admin?`<button class="btn danger full" style="margin-top:18px" data-act="del" data-id="${esc(p.id)}">Excluir cadastro</button>`:''}`);
+}
+function note(p,t){(p.notas=p.notas||[]).push({d:today(),t,q:quem?p1(quem):''})}
+
+/* ---------- NOVO ---------- */
+function formFields(){
+  return `<label for="nNome">Nome</label><input id="nNome" required autocomplete="name">
+  <label for="nTel">Contato (WhatsApp)</label><input id="nTel" type="tel" inputmode="tel" required placeholder="(16) 99999-9999">
+  <label for="nO">Como chegou na igreja</label><input id="nO" list="dlOrig" placeholder="Ex.: através de amigo, pela filha, Instagram"><datalist id="dlOrig">${ORIG.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>
+  <label>É a primeira vez na Videira?</label><div class="yn"><label><input type="radio" name="prim" value="1" checked> Sim</label><label><input type="radio" name="prim" value="0"> Não</label></div>
+  <label for="nC">Estado civil</label><select id="nC" required><option value="">Escolha</option>${opts(CIVIL,'')}</select>
+  <label for="nFi">Tem filhos? (opcional)</label><input id="nFi" placeholder="Ex.: 3 filhos, sem filhos">
+  <label for="nB">Bairro onde mora</label><select id="nB" required>${bOpts('')}</select>
+  <label for="nOr">Pedido de oração (opcional)</label><textarea id="nOr"></textarea>`;
+}
+function readForm(){return{nome:$('#nNome').value.trim(),tel:$('#nTel').value.trim(),b:$('#nB').value,civil:$('#nC').value,filhos:$('#nFi').value.trim(),prim:document.querySelector('input[name=prim]:checked').value=='1',orig:$('#nO').value.trim(),orac:$('#nOr').value.trim()}}
+function dupOf(f){const d=digits(f.tel),n=f.nome.toLowerCase();return db.pessoas.find(p=>(d.length>=8&&digits(p.tel).endsWith(d.slice(-8)))||p.nome.toLowerCase()==n)}
+async function enviar(d,por,btn){
+  if(!API){const p=addPessoa(d,por);toast('Cadastro salvo');return p}
+  if(btn){btn.disabled=true;btn.textContent='Enviando…'}
+  try{const r=await api({acao:'cadastrar',p:{nome:d.nome,tel:d.tel,bairro:d.b,prim:d.prim,orig:d.orig,civil:d.civil,filhos:d.filhos,orac:d.orac,por}});
+    if(!r.ok)throw new Error(r.erro);const p=addPessoa(d,por);p.id=r.id;p.hora=(String(r.data).match(/\d{2}:\d{2}/)||[p.hora])[0];save();toast('Cadastro salvo na planilha');return p}
+  catch(e){toast(e.message=='dados'?'Confira o nome e o WhatsApp':'Não consegui enviar. Confira a internet e tente de novo.');return null}
+  finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.lbl||'Salvar'}}
+}
+function addPessoa(f,por){const b=BZ[f.b];const p={id:'p'+Date.now(),nome:f.nome,tel:f.tel,bairro:f.b,lat:b[1]+(Math.random()-.5)*.007,lng:b[2]+(Math.random()-.5)*.007,civil:f.civil,filhos:f.filhos,prim:f.prim,orig:f.orig,etapa:'novo',por,resp:'',data:today(),hora:pad(new Date().getHours())+':'+pad(new Date().getMinutes()),celula:null,orac:f.orac,lemb:'',notas:[]};db.pessoas.push(p);save();return p}
+function vNovo(){
+  $('#view').innerHTML=`<div class="vh"><h2>Novo cadastro</h2></div>
+  <form id="fNovo" class="card">${formFields()}
+  <label for="nPor">Cadastrado por</label><input id="nPor" value="${esc(quem)}" placeholder="Seu nome" required>
+  <label class="consent" style="margin-top:16px"><input type="checkbox" required> A pessoa autorizou a igreja a guardar esses dados e entrar em contato (LGPD).</label>
+  <div class="err" id="nErr" role="alert"></div>
+  <button class="btn leaf full" style="margin-top:8px" data-lbl="Salvar e ver células perto">Salvar e ver células perto</button></form>`;
+}
+
+/* ---------- CÉLULAS ---------- */
+function vCelulas(){
+  const C=db.celulas,dias=DIAS.filter(d=>C.some(c=>c.dia==d));
+  const ch=[['todas','Todas',C.length],...dias.map(d=>[d,d,C.filter(c=>c.dia==d).length]),['kids','Com Kids',C.filter(c=>c.kids).length]];
+  $('#view').innerHTML=`<div class="vh"><h2>Células · ${C.length}</h2>${admin?`<div class="row"><button class="btn ghost sm" data-act="copyc">Copiar lista</button><button class="btn leaf sm" data-act="newc">+ Nova célula</button></div>`:''}</div>
+  <p class="demo">${admin?'Lista da aba CELULAS da planilha. O que você cadastrar ou editar aqui vai direto para lá.':'Dia, horário e bairro de cada célula. Endereço e contato do líder ficam com a coordenação.'}</p>
+  <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="cq" type="search" placeholder="Buscar líder, bairro ou rua" value="${esc(S.cq)}" aria-label="Buscar célula"></div>
+  <div class="chips" role="group" aria-label="Filtrar células">${ch.map(([k,n,c])=>`<button class="chip" data-act="cf" data-id="${k}" aria-pressed="${S.cf==k}">${n} · ${c}</button>`).join('')}</div>
+  <div id="clist"></div>
+  ${admin?'':`<div class="lock">${LOCK}<span>Endereço, WhatsApp do líder e edição das células ficam com a coordenação.</span></div>`}`;
+  $('#cq').addEventListener('input',e=>{S.cq=e.target.value;renderCList()});
+  renderCList();
+}
+function renderCList(){
+  const q=S.cq.trim().toLowerCase();
+  const L=db.celulas.filter(c=>S.cf=='todas'||(S.cf=='kids'?c.kids:c.dia==S.cf)).filter(c=>!q||(c.lider+' '+c.bairro+' '+c.end).toLowerCase().includes(q))
+    .sort((a,b)=>DIAS.indexOf(a.dia)-DIAS.indexOf(b.dia)||a.hora.localeCompare(b.hora)||a.lider.localeCompare(b.lider));
+  if(!L.length){$('#clist').innerHTML='<div class="empty card">Nenhuma célula encontrada.</div>';return}
+  let h='',last='';
+  for(const c of L){
+    if(c.dia!=last){last=c.dia;h+=`<div class="dh"><i style="background:${DC[c.dia]}"></i>${esc(c.dia)}-feira${['Sábado','Domingo'].includes(c.dia)?'':''} · ${L.filter(x=>x.dia==c.dia).length}</div>`.replace(/(Sábado|Domingo)-feira/,'$1')}
+    h+=`<div class="card cc" data-act="openc" data-id="${c.id}" role="button" tabindex="0" style="margin-bottom:10px"><div class="t"><span class="dot" style="background:${DC[c.dia]}"></span><b>${esc(c.lider)}</b><span class="hr">${hr(c.hora)}</span></div>
+    <div class="addr">${esc(c.bairro)}${admin&&c.end?' · '+esc(c.end):''}</div>
+    <div class="row">${kidsB(c)}${admin&&c.aprox?'<span class="badge aprox">Local aproximado</span>':''}<span class="grow"></span>${admin&&c.tel?`<a class="btn wa sm" href="${wa(c.tel,`Oi ${p1(c.lider)}! Aqui é ${eu()}da Conexão da Videira.`)}" target="_blank" rel="noopener">${WAI.replace('<svg','<svg width="18" height="18"')} Líder</a>`:''}</div></div>`;
+  }
+  $('#clist').innerHTML=h;
+}
+function celSheet(id){
+  const c=cel(id);if(!c)return closeSheet();const n=db.pessoas.filter(x=>x.celula==c.id);
+  openSheet(`<div class="ph"><span class="dot" style="background:${DC[c.dia]};width:18px;height:18px;margin-top:5px"></span><div class="grow"><h2>${esc(c.lider)}</h2><div class="mut small">Líder da célula</div></div><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <div class="card facts"><div><span>Quando</span>${esc(c.dia)}, ${hr(c.hora)}</div><div><span>Célula kids</span>${c.kids?'Sim':'Não'}</div>${admin?`<div style="grid-column:1/-1"><span>Endereço</span>${esc(c.end||'—')}</div>`:''}<div><span>Bairro</span>${esc(c.bairro)}</div>${admin?`<div><span>WhatsApp do líder</span>${esc(fone(c.tel)||'—')}</div>`:''}<div><span>Encaminhados</span>${n.length} ${n.length==1?'pessoa':'pessoas'}</div></div>
+  ${admin&&c.aprox?`<p class="small" style="color:#9a6b00;font-weight:600">O local desta célula no mapa é aproximado. Toque em "Ajustar no mapa" e marque o ponto certo.</p>`:''}
+  <div class="row" style="margin-top:14px">${admin&&c.tel?`<a class="btn wa grow" href="${wa(c.tel,`Oi ${p1(c.lider)}! Aqui é ${eu()}da Conexão da Videira.`)}" target="_blank" rel="noopener">Falar com o líder</a>`:''}<button class="btn ghost grow" data-act="mapc" data-id="${c.id}">Ver no mapa</button></div>${admin?'':`<div class="lock">${LOCK}<span>Para encaminhar, avise a coordenação ou entre como coordenação para falar com o líder.</span></div>`}
+  ${admin&&n.length?`<label>Pessoas encaminhadas</label><div class="card">${n.map(p=>`<div class="li"><span>${esc(p.nome)}</span>${badge(p.etapa)}</div>`).join('')}</div>`:''}
+  ${admin?`<div class="g2" style="margin-top:12px"><button class="btn ghost" data-act="editc" data-id="${c.id}">Editar dados</button><button class="btn ghost" data-act="movec" data-id="${c.id}">Ajustar no mapa</button></div>`:''}`);
+}
+function celForm(id){
+  const c=id?cel(id):{lider:'',tel:'',end:'',bairro:'',dia:'Quarta',hora:'19:30',kids:true};
+  openSheet(`<div class="ph"><h2 class="grow">${id?'Editar célula':'Nova célula'}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <form id="fCel" data-id="${esc(id||'')}">
+  <label for="cL">Nome do líder</label><input id="cL" required value="${esc(c.lider)}">
+  <label for="cT">WhatsApp do líder</label><input id="cT" type="tel" inputmode="tel" required value="${esc(fone(c.tel))}" placeholder="(16) 99999-9999">
+  <label for="cE">Endereço</label><input id="cE" required value="${esc(c.end)}" placeholder="Rua, número, complemento">
+  <label for="cB">Bairro</label><select id="cB" required>${bOpts(c.bairro?bairroDe(c.bairro):'')}</select>
+  <div class="g2"><div><label for="cD">Dia</label><select id="cD">${opts(DIAS,c.dia)}</select></div><div><label for="cH">Horário</label><input id="cH" type="time" value="${esc(c.hora)}" required></div></div>
+  <label>Tem célula kids?</label><div class="yn"><label><input type="radio" name="kids" value="1"${c.kids?' checked':''}> Sim</label><label><input type="radio" name="kids" value="0"${c.kids?'':' checked'}> Não</label></div>
+  <p class="small mut">${id?'Se mudar o bairro, o ponto no mapa vai para o centro do bairro novo. Depois dá pra ajustar.':'A célula entra no mapa no centro do bairro. Depois use "Ajustar no mapa" para marcar o ponto certo.'}</p>
+  <button class="btn full" style="margin-top:8px">Salvar célula</button>
+  ${id?`<button type="button" class="btn danger full" style="margin-top:10px" data-act="delc" data-id="${esc(id)}">Remover célula</button>`:''}</form>`);
+}
+
+/* ---------- VISITANTE ---------- */
+function renderVisit(){
+  $('#visit').innerHTML=S.vok?`<div class="vband" style="padding-bottom:40px"><span class="brand big"><img src="logo.png" alt="Videira Igreja em Células, Ribeirão Preto"></span><h1 style="font-size:34px;margin-top:26px">Obrigado, ${esc(S.vok)}!</h1><p style="opacity:.85;max-width:34ch">Alguém da nossa equipe vai te chamar no WhatsApp esta semana. Seja muito bem-vindo(a).</p></div><div style="max-width:520px;margin:20px auto;padding:0 16px;display:grid;gap:10px"><button class="btn ghost full" data-act="vnew">Cadastrar outra pessoa</button><button class="btn full" data-act="unvisit">Voltar ao app (demo)</button></div>`
+  :`<div class="vband"><span class="brand big"><img src="logo.png" alt="Videira Igreja em Células, Ribeirão Preto"></span><h1 style="font-size:34px;margin-top:24px">Que bom ter você aqui!</h1><p style="opacity:.85;margin:8px 0 0">Deixe seu contato pra gente te conhecer melhor.</p></div>
+  <form id="fVisit" class="card" style="margin-inline:auto;max-width:520px">${formFields()}
+  <label class="consent" style="margin-top:16px"><input type="checkbox" required> Autorizo a Videira Ribeirão Preto a guardar meus dados e entrar em contato comigo.</label>
+  <button class="btn full" style="margin-top:16px" data-lbl="Enviar">Enviar</button>
+  <button type="button" class="btn ghost full" style="margin-top:10px" data-act="unvisit">Voltar ao app (demo)</button></form>`;
+}
+
+/* ---------- MAPA ---------- */
+const B={n:-21.104,s:-21.276,w:-47.892,e:-47.706};
+const MH=Math.round(1000*((B.n-B.s)/(B.e-B.w))/0.933);
+const CITY=[[-21.112,-47.84],[-21.107,-47.80],[-21.117,-47.76],[-21.14,-47.733],[-21.17,-47.713],[-21.195,-47.71],[-21.216,-47.735],[-21.236,-47.765],[-21.252,-47.788],[-21.27,-47.80],[-21.272,-47.83],[-21.255,-47.852],[-21.225,-47.869],[-21.195,-47.879],[-21.16,-47.874],[-21.13,-47.862]];
+const ANEL=[[-21.128,-47.852],[-21.122,-47.80],[-21.14,-47.762],[-21.172,-47.742],[-21.21,-47.748],[-21.236,-47.778],[-21.242,-47.82],[-21.218,-47.856],[-21.176,-47.866]];
+let mro=null,MK=1;
+function vMapa(){
+  $('#view').innerHTML=`<div class="vh"><h2>Mapa das células</h2></div>
+  <div id="addbar"></div>
+  <div class="mtools"><div class="chips" style="padding:0"><button class="chip" data-act="lay" data-id="lc" aria-pressed="${S.lc}">Células</button><button class="chip" data-act="lay" data-id="lp" aria-pressed="${S.lp}">Pessoas</button><button class="chip" data-act="lay" data-id="heat" aria-pressed="${S.heat}">Calor</button></div>
+  <div class="zoom"><button data-act="zoom" data-id="-1" aria-label="Afastar">−</button><button data-act="zoom" data-id="1" aria-label="Aproximar">+</button></div></div>
+  <div class="mwrap" id="mwrap"><svg id="msvg" role="img" aria-label="Mapa de Ribeirão Preto com as células"></svg></div>
+  <div class="legend">${DIAS.filter(d=>db.celulas.some(c=>c.dia==d)).map(d=>`<span><i style="background:${DC[d]}"></i>${d}</span>`).join('')}</div>
+  <p class="small mut" style="margin:0">Mapa ilustrativo. Os pontos são aproximados.</p>
+  <div id="minfo" class="minfo"></div>`;
+  const w=$('#mwrap');
+  if(mro)mro.disconnect();mro=new ResizeObserver(drawMap);mro.observe(w);
+  w.addEventListener('click',mapClick);
+  addbar();info();
+}
+function addbar(){const a=$('#addbar');if(!a)return;const c=S.move&&cel(S.move);a.innerHTML=c?`<div class="addbar">Toque no mapa onde fica a célula de ${esc(p1(c.lider))}<button data-act="cancelmove">Cancelar</button></div>`:'';$('#mwrap')?.classList.toggle('add',!!c)}
+const sm=pts=>{const P=pts.map(([la,ln])=>[X(ln),Y(la)]);const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let d='M'+m(P[P.length-1],P[0]).join(' ');P.forEach((p,i)=>{const q=m(p,P[(i+1)%P.length]);d+=` Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`});return d+'Z'};
+const X=ln=>(ln-B.w)/(B.e-B.w)*1000*MK, Y=la=>(B.n-la)/(B.n-B.s)*MH*MK;
+const line=pts=>'M'+pts.map(([la,ln])=>X(ln).toFixed(1)+' '+Y(la).toFixed(1)).join(' L');
+function drawMap(){
+  const w=$('#mwrap'),s=$('#msvg');if(!w||!s)return;
+  const W0=w.getBoundingClientRect().width;if(!W0)return;
+  MK=W0*S.zoom/1000;const Wd=1000*MK,Hd=MH*MK;
+  s.setAttribute('width',Wd);s.setAttribute('height',Hd);s.setAttribute('viewBox',`0 0 ${Wd} ${Hd}`);
+  const hh=Math.min(Hd,Math.max(320,innerHeight*.62));if(Math.abs(w.clientHeight-hh)>2)w.style.height=hh+'px';
+  const lab=S.zoom>=1.8,P=db.pessoas;
+  let h=`<defs><radialGradient id="hg"><stop offset="0" stop-color="#6c4cc4" stop-opacity=".5"/><stop offset="1" stop-color="#6c4cc4" stop-opacity="0"/></radialGradient><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-opacity=".35"/></filter></defs>
+  <rect width="${Wd}" height="${Hd}" fill="var(--mapbg)"/>
+  <path d="${sm(CITY)}" fill="var(--city)" stroke="var(--line)" stroke-width="2"/>
+  <path d="${line([[-21.236,-47.776],[-21.21,-47.79],[-21.19,-47.805],[-21.172,-47.815],[-21.15,-47.83],[-21.124,-47.845],[-21.104,-47.852]])}" fill="none" stroke="var(--water)" stroke-width="${Math.max(2.5,4*MK)}" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="${sm(ANEL)}" fill="none" stroke="var(--road)" stroke-width="${Math.max(3,6*MK)}"/>
+  <path d="${line([[-21.188,-47.812],[-21.22,-47.81],[-21.248,-47.812],[-21.264,-47.817]])}" fill="none" stroke="var(--road)" stroke-width="${Math.max(2.5,4.5*MK)}" stroke-linecap="round"/>
+  <path d="${line([[-21.104,-47.878],[-21.16,-47.873],[-21.21,-47.867],[-21.276,-47.856]])}" fill="none" stroke="var(--hw)" stroke-width="${Math.max(4,8*MK)}" stroke-linecap="round"/>`;
+  if(lab)h+=`<g font-size="11" fill="var(--mut)" font-weight="600" font-style="italic"><text x="${X(-47.882)}" y="${Y(-21.25)}" transform="rotate(-82 ${X(-47.882)} ${Y(-21.25)})">Rod. Anhanguera</text><text x="${X(-47.807)}" y="${Y(-21.235)}" transform="rotate(86 ${X(-47.807)} ${Y(-21.235)})">Av. Pres. Vargas</text><text x="${X(-47.775)}" y="${Y(-21.226)}">Anel Viário</text></g>`;
+  if(S.heat)h+=P.map(p=>`<circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="${70*MK}" fill="url(#hg)"/>`).join('');
+  h+=`<g font-size="11" font-weight="600" fill="var(--mut)" text-anchor="middle" style="paint-order:stroke;stroke:var(--mapbg);stroke-width:3px">${BAIRROS.filter(b=>lab||b[3]).map(b=>`<text x="${X(b[2])}" y="${Y(b[1])+22}">${esc(b[0])}</text>`).join('')}</g>`;
+  const fp=S.focus&&per(S.focus);
+  if(fp)h+=nearest(fp.lat,fp.lng,3).map(({c,d})=>{const x1=X(fp.lng),y1=Y(fp.lat),x2=X(c.lng),y2=Y(c.lat);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/><g transform="translate(${x1+(x2-x1)*.72} ${y1+(y2-y1)*.72})"><rect x="-28" y="-11" width="56" height="22" rx="11" fill="var(--ink)"/><text text-anchor="middle" y="4.5" font-size="12" font-weight="800" fill="var(--bg)">${km(d)}</text></g>`}).join('');
+  if(S.lp)h+=P.map(p=>`<g data-p="${esc(p.id)}" style="cursor:pointer"><circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="14" fill="transparent"/><circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="5.5" fill="${ET[ETI[p.etapa]].c}" stroke="#fff" stroke-width="1.8"/></g>`).join('');
+  if(S.lc)h+=db.celulas.map(c=>{const x=X(c.lng),y=Y(c.lat),col=DC[c.dia]||'#4d2a82',sel=S.sel==c.id;return `<g data-c="${c.id}" style="cursor:pointer">${sel?`<circle cx="${x}" cy="${y}" r="19" fill="${col}" opacity=".25"/>`:''}<circle cx="${x}" cy="${y}" r="18" fill="transparent"/><g filter="url(#sh)"><circle cx="${x-3.5}" cy="${y-3}" r="5.2" fill="${col}" stroke="#fff" stroke-width="1.6"/><circle cx="${x+3.5}" cy="${y-3}" r="5.2" fill="${col}" stroke="#fff" stroke-width="1.6"/><circle cx="${x}" cy="${y+3.2}" r="5.2" fill="${col}" stroke="#fff" stroke-width="1.6"/></g>${lab?`<text x="${x}" y="${y-13}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)" style="paint-order:stroke;stroke:var(--city);stroke-width:3px">${esc(p1(c.lider))}</text>`:''}</g>`}).join('');
+  if(fp)h+=`<g><circle cx="${X(fp.lng)}" cy="${Y(fp.lat)}" r="13" fill="#4d2a82" stroke="#fff" stroke-width="3"/><text x="${X(fp.lng)}" y="${Y(fp.lat)+4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${esc(ini(fp.nome))}</text></g>`;
+  s.innerHTML=h;
+  if(S.center){const [la,ln]=S.center;S.center=null;w.scrollLeft=X(ln)-w.clientWidth/2;w.scrollTop=Y(la)-w.clientHeight/2}
+}
+function mapClick(e){
+  const s=$('#msvg'),r=s.getBoundingClientRect();
+  if(S.move){const c=cel(S.move);const x=(e.clientX-r.left)/MK,y=(e.clientY-r.top)/MK;c.lng=+(B.w+x/1000*(B.e-B.w)).toFixed(5);c.lat=+(B.n-y/MH*(B.n-B.s)).toFixed(5);c.aprox=false;save();if(API)api({acao:'salvarCelula',c:{id:c.id,lat:c.lat,lng:c.lng,aprox:false}}).then(r=>{if(!r.ok)toast('Não salvou o local na planilha')}).catch(()=>toast('Sem conexão: o local não foi para a planilha'));S.sel=c.id;S.move=null;addbar();drawMap();info();toast('Local da célula atualizado');return}
+  const c=e.target.closest('[data-c]'),p=e.target.closest('[data-p]');
+  if(c){S.sel=c.dataset.c;S.focus=null;drawMap();info();$('#minfo').scrollIntoView({behavior:'smooth',block:'nearest'})}
+  else if(p){S.focus=p.dataset.p;S.sel=null;drawMap();info()}
+}
+function info(){
+  const m=$('#minfo');if(!m)return;const c=S.sel&&cel(S.sel),p=S.focus&&per(S.focus);
+  if(c){m.innerHTML=`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]};width:18px;height:18px"></span><h3 class="grow" style="font-size:20px">${esc(c.lider)}</h3><button class="x" data-act="desel" aria-label="Fechar">×</button></div>
+  <p class="small mut" style="margin:8px 0 12px">${cLine(c)} ${kidsB(c)}${admin&&c.end?'<br>'+esc(c.end):''}</p>
+  <div class="row">${admin&&c.tel?`<a class="btn wa sm grow" href="${wa(c.tel,`Oi ${p1(c.lider)}! Aqui é ${eu()}da Conexão da Videira.`)}" target="_blank" rel="noopener">Falar com o líder</a>`:''}<button class="btn ghost sm grow" data-act="openc" data-id="${c.id}">Detalhes</button></div></div>`}
+  else if(p){m.innerHTML=`<div class="card"><div class="row"><b class="grow">${esc(p.nome)} · ${esc(p.bairro)}</b><button class="x" data-act="desel" aria-label="Fechar">×</button></div><div class="sug" style="margin-top:10px">${nearest(p.lat,p.lng,3).map(({c,d})=>`<div class="row small"><span class="dot" style="background:${DC[c.dia]}"></span><span class="grow">${esc(c.lider)} · ${esc(c.dia)} ${hr(c.hora)}</span><span class="km">${km(d)}</span></div>`).join('')}</div><button class="btn sm full" style="margin-top:12px" data-act="open" data-id="${esc(p.id)}">Abrir ficha e encaminhar</button></div>`}
+  else m.innerHTML=`<p class="small mut card" style="margin:0">Toque numa célula para ver os detalhes, ou numa pessoa para ver as células mais perto da casa dela.</p>`;
+}
+
+/* ---------- PAINEL (coordenação) ---------- */
+function vPainel(){
+  const P=db.pessoas,N=P.length||1;
+  const reach=k=>P.filter(p=>ETI[p.etapa]>=ETI[k]).length;
+  const nov=P.filter(p=>since(p.data)<=7).length;
+  const lem=P.filter(p=>p.lemb&&p.lemb<=today()).sort((a,b)=>a.lemb.localeCompare(b.lemb));
+  const gaps={};P.forEach(p=>{const d=nearest(p.lat,p.lng,1)[0]?.d||0;if(d>2.5){(gaps[p.bairro]=gaps[p.bairro]||{n:0,d:0}).n++;gaps[p.bairro].d=Math.max(gaps[p.bairro].d,d)}});
+  const gl=Object.entries(gaps).sort((a,b)=>b[1].n-a[1].n);
+  const bc={};P.forEach(p=>bc[p.bairro]=(bc[p.bairro]||0)+1);const bl=Object.entries(bc).sort((a,b)=>b[1]-a[1]).slice(0,6);const bm=bl[0]?.[1]||1;
+  const cd=DIAS.map(d=>[d,db.celulas.filter(c=>c.dia==d).length]).filter(x=>x[1]);const cm=Math.max(...cd.map(x=>x[1]),1);
+  const eq={};P.forEach(p=>{const k=p.resp||p.por||'Sem responsável';(eq[k]=eq[k]||[]).push(p)});
+  $('#view').innerHTML=`<div class="vh"><h2>${reach('cel')} de ${P.length} já chegaram a uma célula</h2></div>
+  <div class="kpis"><div class="card kpi"><span>Visitantes</span><b>${P.length}</b></div><div class="card kpi"><span>Novos em 7 dias</span><b>${nov}</b></div><div class="card kpi"><span>Já contatados</span><b>${Math.round(reach('cont')/N*100)}%</b></div><div class="card kpi"><span>Em célula</span><b style="color:var(--leafd)">${Math.round(reach('cel')/N*100)}%</b></div></div>
+  <div class="card sec"><h3>Ligar hoje · ${lem.length}</h3>${lem.length?lem.map(p=>`<div class="li"><span><b>${esc(p.nome)}</b><br><span class="small mut">${p.lemb<today()?'atrasado desde '+fmtD(p.lemb):'hoje'}${p.resp?' · '+esc(p.resp):''}</span></span><button class="btn ghost sm" data-act="open" data-id="${esc(p.id)}">Abrir</button></div>`).join(''):'<p class="mut small" style="margin:0">Nenhum lembrete para hoje.</p>'}</div>
+  <div class="card sec"><h3>Caminho até a célula</h3>${ET.map(e=>{const n=reach(e.k);return `<div class="bar"><span>${e.n}</span><span class="tr"><i style="width:${n/N*100}%;background:${e.c}"></i></span><b>${n}</b></div>`}).join('')}<p class="small mut" style="margin:6px 0 0">Quantas pessoas já passaram por cada etapa.</p></div>
+  <div class="card sec"><h3>Células por dia · ${db.celulas.length}</h3>${cd.map(([d,n])=>`<div class="bar"><span>${d}</span><span class="tr"><i style="width:${n/cm*100}%;background:${DC[d]}"></i></span><b>${n}</b></div>`).join('')}<p class="small mut" style="margin:6px 0 0">${db.celulas.filter(c=>c.kids).length} têm célula kids · ${db.celulas.filter(c=>c.aprox).length} com local aproximado no mapa.</p></div>
+  <div class="card sec"><h3>Onde abrir uma célula nova</h3>${gl.length?gl.map(([b,g])=>`<div class="li"><span><b>${esc(b)}</b><br><span class="small mut">${g.n} ${g.n==1?'visitante':'visitantes'} · célula mais perto a ${km(g.d)}</span></span><button class="btn ghost sm" data-act="gomap" data-id="${esc(b)}">Ver</button></div>`).join(''):'<p class="mut small" style="margin:0">Todo mundo tem célula a menos de 2,5 km.</p>'}</div>
+  <div class="card sec"><h3>Bairros que mais trazem visitantes</h3>${bl.map(([b,n])=>`<div class="bar"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b)}</span><span class="tr"><i style="width:${n/bm*100}%;background:var(--wine2)"></i></span><b>${n}</b></div>`).join('')}</div>
+  <div class="card sec"><h3>Equipe</h3>${Object.entries(eq).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const c=L.filter(p=>ETI[p.etapa]>=1).length;return `<div class="li"><span><b>${esc(k)}</b><br><span class="small mut">${L.length} ${L.length==1?'pessoa':'pessoas'} · ${Math.round(c/L.length*100)}% contatadas</span></span></div>`}).join('')}</div>
+  <div class="card sec visitcard"><h3>Cartão de visitante</h3><p class="small" style="margin:0 0 12px">Na versão final, um QR code na recepção abre este formulário no celular do visitante e o cadastro cai direto aqui.</p><button class="btn leaf full" data-act="visit">Abrir como visitante</button></div>`;
+}
+
+/* ---------- EVENTOS ---------- */
+const tsv=(H,rows)=>[H.join('\t'),...rows.map(r=>r.map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t'))].join('\n');
+const copyP=()=>tsv(['Data/hora do cadastro','Nome','Contato','Primeira vez na Videira','Como chegou na igreja','Estado civil','Filhos','Bairro','Cadastrado por','Etapa','Célula (líder)','Responsável','Pedido de oração','Lembrete'],db.pessoas.map(p=>[p.data.split('-').reverse().join('/')+(p.hora?' '+p.hora:''),p.nome,fone(p.tel),p.prim==null?'':p.prim?'Sim':'Não',p.orig,p.civil,p.filhos||'',p.bairro,p.por,ET[ETI[p.etapa]].n,p.celula?cel(p.celula)?.lider:'',p.resp,p.orac,p.lemb?fmtD(p.lemb):'']));
+const copyC=()=>tsv(['Líder','WhatsApp','Endereço','Bairro','Dia','Horário','Célula kids'],db.celulas.map(c=>[c.lider,fone(c.tel),c.end,c.bairro,c.dia,c.hora,c.kids?'Sim':'Não']));
+function doCopy(txt,what){navigator.clipboard.writeText(txt).then(()=>toast(what+' copiada. Cole no Google Sheets ou Excel'),()=>openSheet(`<div class="ph"><h2 class="grow">Copiar ${what.toLowerCase()}</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div><p class="small mut">Selecione tudo, copie e cole no Google Sheets ou Excel.</p><textarea readonly style="min-height:240px;font-size:13px">${esc(txt)}</textarea>`))}
+function admSheet(){openSheet(`<div class="ph"><div class="grow"><h2>Entrar como coordenação</h2><p class="small mut" style="margin:4px 0 0">Libera o painel, os dados restritos das fichas, os contatos dos líderes e a edição das células.</p></div><button class="x" data-act="close" aria-label="Fechar">×</button></div>
+  <form id="fAdm" autocomplete="on"><label for="aE">E-mail</label><input id="aE" type="email" required autocomplete="username" placeholder="seu@email.com">
+  <label for="aS">Senha</label><input id="aS" type="password" required autocomplete="current-password">
+  <div class="err" id="aErr" role="alert"></div><button class="btn full">Entrar</button>
+</form>`)}
+function nomeSheet(){openSheet(`<div class="ph"><h2 class="grow">Seu nome</h2><button class="x" data-act="close" aria-label="Fechar">×</button></div><form id="fNome2"><p class="small mut" style="margin:0">Vai nas mensagens de WhatsApp e no "cadastrado por". Fica salvo só neste celular.</p><label for="n2">Nome</label><input id="n2" value="${esc(quem)}" required autocomplete="given-name"><button class="btn full" style="margin-top:14px">Salvar</button></form>`)}
+document.addEventListener('click',e=>{
+  if(e.target.id=='sheet')return closeSheet();
+  const t=e.target.closest('[data-act]');if(!t)return;
+  if(t.tagName=='A')return;
+  const a=t.dataset.act,id=t.dataset.id;
+  if(a=='tab'){S.tab=id;S.move=null;scrollTo(0,0);renderView()}
+  else if(a=='adm'){if(admin){admin=false;LS.set('-adm',null);stripSec();token='';if(API){db.pessoas.forEach(p=>{p.civil='';p.filhos='';p.orac=''});db.celulas.forEach(c=>{c.tel='';c.end=''});save();refresh()}render();toast('Você saiu da coordenação')}else admSheet()}
+  else if(a=='nome'){nomeSheet()}
+  else if(a=='f'){S.f=id;vPessoas()}
+  else if(a=='cf'){S.cf=id;vCelulas()}
+  else if(a=='open'){ficha(id)}
+  else if(a=='openc'){celSheet(id)}
+  else if(a=='close'){closeSheet()}
+  else if(a=='etapa'){const p=per(id);if(p.etapa!=t.dataset.k){p.etapa=t.dataset.k;note(p,'Etapa: '+ET[ETI[p.etapa]].n);save();sync(p,{etapa:ET[ETI[p.etapa]].n,nota:'Etapa: '+ET[ETI[p.etapa]].n});ficha(id);if(S.tab=='pessoas')renderList();toast('Etapa atualizada')}}
+  else if(a=='enc'){const p=per(id),c=cel(t.dataset.c);p.celula=c.id;if(ETI[p.etapa]<2)p.etapa='enc';note(p,'Encaminhado para a célula de '+c.lider);save();sync(p,{celula:{id:c.id,nome:c.lider},etapa:ET[ETI[p.etapa]].n,nota:'Encaminhado para a célula de '+c.lider});ficha(id);if(S.tab=='pessoas')renderList();toast('Encaminhado. Avise o líder no WhatsApp')}
+  else if(a=='trocar'){const p=per(id);p.celula=null;save();sync(p,{celula:null});ficha(id)}
+  else if(a=='resp'){const p=per(id);p.resp=$('#respIn').value.trim();note(p,'Responsável: '+(p.resp||'nenhum'));save();sync(p,{resp:p.resp,nota:'Responsável: '+(p.resp||'nenhum')});ficha(id);toast('Responsável atualizado')}
+  else if(a=='lemb'){const p=per(id);p.lemb=$('#lemb').value;save();sync(p,{lemb:brYMD(p.lemb)});toast(p.lemb?'Lembrete salvo para '+fmtD(p.lemb):'Lembrete removido');if(S.tab=='pessoas')renderList()}
+  else if(a=='del'){if(!t.dataset.arm){t.dataset.arm=1;t.textContent='Toque de novo para confirmar';return}const pd=per(id);db.pessoas=db.pessoas.filter(p=>p.id!=id);save();if(pd)sync(pd,{excluir:true});closeSheet();renderView();toast('Cadastro excluído')}
+  else if(a=='vermapa'){closeSheet();const p=per(id);S.tab='mapa';S.focus=id;S.sel=null;S.lp=true;S.zoom=Math.max(S.zoom,1.8);S.center=[p.lat,p.lng];renderView();scrollTo(0,0)}
+  else if(a=='mapc'){closeSheet();const c=cel(id);S.tab='mapa';S.sel=id;S.focus=null;S.lc=true;S.zoom=Math.max(S.zoom,1.8);S.center=[c.lat,c.lng];renderView();scrollTo(0,0)}
+  else if(a=='movec'){closeSheet();const c=cel(id);S.tab='mapa';S.move=id;S.sel=id;S.focus=null;S.lc=true;S.zoom=Math.max(S.zoom,2.4);S.center=[c.lat,c.lng];renderView();scrollTo(0,0);toast('Toque no local certo da célula')}
+  else if(a=='cancelmove'){S.move=null;addbar()}
+  else if(a=='lay'){S[id]=!S[id];t.setAttribute('aria-pressed',S[id]);drawMap()}
+  else if(a=='zoom'){const z=[1,1.4,1.8,2.4,3.2];let i=z.indexOf(S.zoom);if(i<0)i=0;i=Math.max(0,Math.min(z.length-1,i+Number(id)));const w=$('#mwrap'),cx=(w.scrollLeft+w.clientWidth/2)/MK,cy=(w.scrollTop+w.clientHeight/2)/MK;S.zoom=z[i];drawMap();w.scrollLeft=cx*MK-w.clientWidth/2;w.scrollTop=cy*MK-w.clientHeight/2}
+  else if(a=='desel'){S.sel=null;S.focus=null;drawMap();info()}
+  else if(a=='newc'){celForm(null)}
+  else if(a=='editc'){celForm(id)}
+  else if(a=='delc'){if(!t.dataset.arm){t.dataset.arm=1;t.textContent='Toque de novo para remover';return}if(API)api({acao:'excluirCelula',id}).then(r=>{if(!r.ok)toast('Não removeu da planilha')}).catch(()=>toast('Sem conexão: não removeu da planilha'));db.celulas=db.celulas.filter(c=>c.id!=id);db.pessoas.forEach(p=>{if(p.celula==id)p.celula=null});save();S.sel=null;closeSheet();renderView();toast('Célula removida')}
+  else if(a=='gomap'){const b=BZ[id];S.tab='mapa';S.heat=true;S.lp=true;S.sel=null;S.focus=null;S.zoom=Math.max(S.zoom,1.8);S.center=[b[1],b[2]];renderView();scrollTo(0,0)}
+  else if(a=='copy'){doCopy(copyP(),'Planilha')}
+  else if(a=='copyc'){doCopy(copyC(),'Lista de células')}
+  else if(a=='visit'){S.vok=null;location.hash='visitante'}
+  else if(a=='vnew'){S.vok=null;renderVisit();scrollTo(0,0)}
+  else if(a=='unvisit'){S.vok=null;history.replaceState(null,'',location.pathname+location.search);render()}
+  else if(a=='reset'){if(!t.dataset.arm){t.dataset.arm=1;t.textContent='Toque de novo para restaurar';return}db=seed();save();S.f='todas';S.cf='todas';renderView();toast('Dados de exemplo restaurados')}
+});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&!$('#sheet').hidden)closeSheet();if(e.key=='Enter'&&e.target.matches('.pc'))ficha(e.target.dataset.id);if(e.key=='Enter'&&e.target.matches('.cc'))celSheet(e.target.dataset.id)});
+document.addEventListener('submit',e=>{
+  e.preventDefault();const f=e.target;
+  if(f.id=='fNome'||f.id=='fNome2'){quem=(f.id=='fNome'?$('#hNome'):$('#n2')).value.trim();LS.set('-nome',quem);closeSheet();render();toast('Olá, '+p1(quem)+'!')}
+  else if(f.id=='fCode'){const v=$('#cCode').value.trim();codigo=v;api({acao:'entrar'}).then(r=>{if(!r.ok){codigo='';$('#cErr').textContent='Código incorreto.';return}LS.set('-code',v);toast('Pronto! Lista liberada neste celular');vPessoas();refresh()}).catch(()=>{codigo='';$('#cErr').textContent='Sem conexão. Tente de novo.'})}
+  else if(f.id=='fAdm'){const btn=f.querySelector('button');btn.disabled=true;btn.textContent='Entrando…';unlock($('#aE').value,$('#aS').value).then(sec=>{btn.disabled=false;btn.textContent='Entrar';if(!sec){$('#aErr').textContent='E-mail ou senha incorretos.';return}mergeSec(sec);save();LS.set('-sec',JSON.stringify(sec));token=sec.__token||'';admin=true;LS.set('-adm','1');closeSheet();render();refresh();toast('Modo coordenação ativado')})}
+  else if(f.id=='fNovo'){const d=readForm(),dup=dupOf(d);if(dup&&!f.dataset.ok){f.dataset.ok=1;$('#nErr').innerHTML=`Já existe um cadastro parecido: <b>${esc(dup.nome)}</b> (${esc(dup.bairro)}). Toque em salvar de novo se for outra pessoa.`;return}const por=$('#nPor').value.trim();if(por&&!quem){quem=por;LS.set('-nome',quem);$('#who').textContent=p1(quem)}const btn=f.querySelector('button.leaf');enviar(d,por,btn).then(p=>{if(!p)return;S.tab='pessoas';S.f='todas';S.q='';renderView();if(podeLer())ficha(p.id)})}
+  else if(f.id=='fVisit'){const d=readForm();enviar(d,'Cartão de visitante',f.querySelector('button')).then(p=>{if(!p)return;S.vok=p1(d.nome);renderVisit();scrollTo(0,0)})}
+  else if(f.id=='fNota'){const p=per(f.dataset.id),t=$('#nt').value.trim();note(p,t);save();sync(p,{nota:t});ficha(p.id)}
+  else if(f.id=='fCel'){const id=f.dataset.id,b=$('#cB').value,old=id&&cel(id);const v={lider:$('#cL').value.trim(),tel:digits($('#cT').value),end:$('#cE').value.trim(),bairro:b,dia:$('#cD').value,hora:$('#cH').value,kids:document.querySelector('input[name=kids]:checked').value=='1'};
+    if(API){const q={...v};if(old){q.id=old.id;if(bairroDe(old.bairro)==b)delete q.bairro;if(old.end==v.end)delete q.end}const btn=f.querySelector('button:not([type])');btn.disabled=true;btn.textContent='Salvando na planilha…';
+      api({acao:'salvarCelula',c:q}).then(r=>{if(!r.ok)throw new Error(r.erro);const c=old||{};Object.assign(c,v,{id:r.id});if(q.bairro===undefined&&old)c.bairro=old.bairro;if(r.lat!=null){c.lat=r.lat;c.lng=r.lng;c.aprox=r.aprox}else if(!old||q.bairro){c.lat=BZ[b][1];c.lng=BZ[b][2];c.aprox=true}if(!old)db.celulas.push(c);save();closeSheet();renderView();toast(old?'Célula atualizada na planilha':'Célula cadastrada na planilha')})
+      .catch(e=>{btn.disabled=false;btn.textContent='Salvar célula';toast(e.message=='coord'?'Entre de novo como coordenação':'Não consegui salvar na planilha. Tente de novo.')});return}
+    if(!old||old.bairro!=b){v.lat=BZ[b][1]+(Math.random()-.5)*.003;v.lng=BZ[b][2]+(Math.random()-.5)*.003;v.aprox=true}
+    if(old)Object.assign(old,v);else{v.id='c'+Date.now();db.celulas.push(v)}save();closeSheet();if(S.tab=='celulas')renderCList();else renderView();toast(old?'Célula atualizada':'Célula cadastrada. Ajuste o local no mapa')}
+});
+addEventListener('hashchange',render);
+render();refresh();
+}
+</script>
+</body>
+</html>
