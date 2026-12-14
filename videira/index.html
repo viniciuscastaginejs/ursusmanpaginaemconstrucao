@@ -132,7 +132,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) calc(96px + env(sa
 .addbar button{margin-left:auto;background:#ffffff8c;border:0;border-radius:10px;min-height:38px;padding:6px 12px;font-weight:700;cursor:pointer}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin:10px 2px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
-.legend i{width:12px;height:12px;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
+.legend i{width:14px;height:12px;clip-path:polygon(50% 0,100% 100%,0 100%)}.legend i.pv{width:11px;height:11px;clip-path:none;border-radius:50%;background:var(--mut)}
 .minfo{margin-top:12px}
 .dot{width:14px;height:14px;border-radius:50%;flex:none;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
 .sug{display:grid;gap:8px}
@@ -381,7 +381,7 @@ function renderList(){
   L.sort((a,b)=>(b.data+(b.hora||'')).localeCompare(a.data+(a.hora||'')));
   $('#plist').innerHTML=`<div class="ln mut"><span>${L.length} ${L.length==1?'pessoa':'pessoas'}</span></div>`+(L.length?`<div class="list">${L.map(p=>{const e=ET[ETI[p.etapa]];return `<div class="card pc" data-act="open" data-id="${esc(p.id)}" role="button" tabindex="0">
     <div class="av" style="box-shadow:inset 0 0 0 2.5px ${e.c}">${esc(ini(p.nome))}</div>
-    <div class="grow"><div class="nm">${esc(p.nome)}</div><div class="sub">${esc(p.bairro)} · ${ago(p.data)}${p.por?' · por '+esc(p1(p.por)):''}${p.lemb&&p.lemb<=today()?' · <b style="color:#d9467f">ligar hoje</b>':''}</div><div style="margin-top:4px">${badge(p.etapa)}</div></div>
+    <div class="grow"><div class="nm">${esc(p.nome)}</div><div class="sub">${esc(p.bairro)} · ${fmtD(p.data)}${p.hora?' às '+esc(p.hora):''}${p.por?' · por '+esc(p1(p.por)):''}${p.lemb&&p.lemb<=today()?' · <b style="color:#d9467f">ligar hoje</b>':''}</div><div style="margin-top:4px">${badge(p.etapa)}</div></div>
     <a class="icobtn wa" href="${wa(p.tel,msgP(p))}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(p.nome)}">${WAI}</a></div>`}).join('')}</div>`:`<div class="empty card">${q?'Ninguém cadastrado com esse nome ou telefone ainda.':'Ninguém aqui por enquanto.'}</div>`);
 }
 
@@ -512,7 +512,7 @@ function vMapa(){
   <div class="mtools"><div class="chips" style="padding:0"><button class="chip" data-act="lay" data-id="lc" aria-pressed="${S.lc}">Células</button><button class="chip" data-act="lay" data-id="lp" aria-pressed="${S.lp}">Pessoas</button><button class="chip" data-act="lay" data-id="heat" aria-pressed="${S.heat}">Calor</button></div>
   <div class="zoom"><button data-act="zoom" data-id="-1" aria-label="Afastar">−</button><button data-act="zoom" data-id="1" aria-label="Aproximar">+</button></div></div>
   <div class="mwrap" id="mwrap"><svg id="msvg" role="img" aria-label="Mapa de Ribeirão Preto com as células"></svg></div>
-  <div class="legend">${DIAS.filter(d=>db.celulas.some(c=>c.dia==d)).map(d=>`<span><i style="background:${DC[d]}"></i>${d}</span>`).join('')}</div>
+  <div class="legend">${DIAS.filter(d=>db.celulas.some(c=>c.dia==d)).map(d=>`<span><i style="background:${DC[d]}"></i>Célula de ${d.toLowerCase()}</span>`).join('')}<span><i class="pv"></i>Visitante (cor da etapa)</span></div>
   <p class="small mut" style="margin:0">Mapa ilustrativo. Os pontos são aproximados.</p>
   <div id="minfo" class="minfo"></div>`;
   const w=$('#mwrap');
@@ -544,7 +544,7 @@ function drawMap(){
   const fp=S.focus&&per(S.focus);
   if(fp)h+=nearest(fp.lat,fp.lng,3).map(({c,d})=>{const x1=X(fp.lng),y1=Y(fp.lat),x2=X(c.lng),y2=Y(c.lat);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/><g transform="translate(${x1+(x2-x1)*.72} ${y1+(y2-y1)*.72})"><rect x="-28" y="-11" width="56" height="22" rx="11" fill="var(--ink)"/><text text-anchor="middle" y="4.5" font-size="12" font-weight="800" fill="var(--bg)">${km(d)}</text></g>`}).join('');
   if(S.lp)h+=P.map(p=>`<g data-p="${esc(p.id)}" style="cursor:pointer"><circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="14" fill="transparent"/><circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="5.5" fill="${ET[ETI[p.etapa]].c}" stroke="#fff" stroke-width="1.8"/></g>`).join('');
-  if(S.lc)h+=db.celulas.map(c=>{const x=X(c.lng),y=Y(c.lat),col=DC[c.dia]||'#4d2a82',sel=S.sel==c.id;return `<g data-c="${c.id}" style="cursor:pointer">${sel?`<circle cx="${x}" cy="${y}" r="19" fill="${col}" opacity=".25"/>`:''}<circle cx="${x}" cy="${y}" r="18" fill="transparent"/><g filter="url(#sh)"><circle cx="${x-3.5}" cy="${y-3}" r="5.2" fill="${col}" stroke="#fff" stroke-width="1.6"/><circle cx="${x+3.5}" cy="${y-3}" r="5.2" fill="${col}" stroke="#fff" stroke-width="1.6"/><circle cx="${x}" cy="${y+3.2}" r="5.2" fill="${col}" stroke="#fff" stroke-width="1.6"/></g>${lab?`<text x="${x}" y="${y-13}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)" style="paint-order:stroke;stroke:var(--city);stroke-width:3px">${esc(p1(c.lider))}</text>`:''}</g>`}).join('');
+  if(S.lc)h+=db.celulas.map(c=>{const x=X(c.lng),y=Y(c.lat),col=DC[c.dia]||'#4d2a82',sel=S.sel==c.id;return `<g data-c="${c.id}" style="cursor:pointer">${sel?`<circle cx="${x}" cy="${y}" r="19" fill="${col}" opacity=".25"/>`:''}<circle cx="${x}" cy="${y}" r="18" fill="transparent"/><polygon filter="url(#sh)" points="${x},${y-10} ${x-9},${y+6} ${x+9},${y+6}" fill="${col}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>${lab?`<text x="${x}" y="${y-13}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)" style="paint-order:stroke;stroke:var(--city);stroke-width:3px">${esc(p1(c.lider))}</text>`:''}</g>`}).join('');
   if(fp)h+=`<g><circle cx="${X(fp.lng)}" cy="${Y(fp.lat)}" r="13" fill="#4d2a82" stroke="#fff" stroke-width="3"/><text x="${X(fp.lng)}" y="${Y(fp.lat)+4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${esc(ini(fp.nome))}</text></g>`;
   s.innerHTML=h;
   if(S.center){const [la,ln]=S.center;S.center=null;w.scrollLeft=X(ln)-w.clientWidth/2;w.scrollTop=Y(la)-w.clientHeight/2}
