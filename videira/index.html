@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Conexão Videira</title>
 <meta name="claude:search" content="App de celular para a equipe da Conexão de uma igreja em células: cadastrar visitantes, conferir quem já foi cadastrado, chamar no WhatsApp e encaminhar cada pessoa para a célula mais perto de casa. Tem a lista de todas as células com líder, endereço, dia, horário e célula kids, um mapa ilustrado da cidade e uma área da coordenação com login. Visual roxo e verde-água, abas fixas embaixo, estilo mini CRM.">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <style>
@@ -125,6 +127,7 @@ main{max-width:760px;margin:0 auto;padding:16px max(4vw,14px) calc(96px + env(sa
 .zoom{display:flex;margin-left:auto;border:1.5px solid var(--line);border-radius:12px;overflow:hidden}
 .zoom button{width:44px;height:42px;border:0;background:var(--card);font-size:20px;font-weight:700;cursor:pointer}
 .zoom button+button{border-left:1.5px solid var(--line)}
+.lmap{position:relative;z-index:0;height:min(68vh,560px);border-radius:18px;border:1px solid var(--line);overflow:hidden;background:var(--mapbg)}.lmap.add{cursor:crosshair}.lmap .leaflet-container{font:inherit}.tri{background:none;border:0}.bzlab{background:#ffffffd9;border:0;box-shadow:none;color:#4d2a82;font-weight:700;font-size:11px;padding:1px 6px;border-radius:8px}.bzlab::before{display:none}.lmap.far .bzlab{display:none}.kmlab{background:#131522;color:#fff;border:0;font-weight:800;font-size:12px;border-radius:10px;padding:2px 8px}.kmlab::before{display:none}.legend i.bz{width:14px;height:14px;clip-path:none;border-radius:50%;background:#72c4b44d;border:1.5px dashed #4d2a82}
 .mwrap{position:relative;overflow:auto;border-radius:18px;border:1px solid var(--line);background:var(--mapbg);overscroll-behavior:contain}
 .mwrap svg{display:block;touch-action:pan-x pan-y}
 .mwrap.add svg{cursor:crosshair}
@@ -291,7 +294,7 @@ const brYMD=t=>t?t.split('-').reverse().join('/'):'';
 const norm=t=>String(t||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase();
 function bairroDe(t){const n=norm(t);const b=BAIRROS.find(x=>n.startsWith(norm(x[0])))||BAIRROS.find(x=>n.includes(norm(x[0])));return b?b[0]:'Centro'}
 function fromSrv(o){const b=bairroDe(o.bairro),h=[...String(o.id)].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);const ek=(ET.find(e=>e.n==o.etapa)||ET[0]).k;
-  return{id:o.id,nome:o.nome,tel:o.tel,bairro:o.bairro||b,lat:BZ[b][1]+((h%9)-4)*.0009,lng:BZ[b][2]+(((h>>4)%9)-4)*.0009,prim:o.prim=='Sim'?true:o.prim=='Não'?false:null,orig:o.orig,civil:o.civil||'',filhos:o.filhos||'',orac:o.orac||'',por:o.por,resp:o.resp,etapa:ek,data:ymdBR(o.data)||today(),hora:(String(o.data).match(/\d{2}:\d{2}/)||[''])[0],celula:o.celula||null,lemb:ymdBR(o.lemb),notas:String(o.notas||'').split('\n').filter(Boolean).map(raw=>({raw}))}}
+  return{id:o.id,nome:o.nome,tel:o.tel,bairro:o.bairro||b,lat:(o.lat!=null?o.lat:BZ[b][1])+((h%9)-4)*.0006,lng:(o.lng!=null?o.lng:BZ[b][2])+(((h>>4)%9)-4)*.0006,prim:o.prim=='Sim'?true:o.prim=='Não'?false:null,orig:o.orig,civil:o.civil||'',filhos:o.filhos||'',orac:o.orac||'',por:o.por,resp:o.resp,etapa:ek,data:ymdBR(o.data)||today(),hora:(String(o.data).match(/\d{2}:\d{2}/)||[''])[0],celula:o.celula||null,lemb:ymdBR(o.lemb),notas:String(o.notas||'').split('\n').filter(Boolean).map(raw=>({raw}))}}
 let carregando=false,erroRede='';
 function fromCel(o){const lb=o.lat==null||o.lng==null,b=bairroDe(o.bairro);
   return{id:o.id,lider:String(o.lider||'').trim(),tel:o.tel||'',end:o.end||'',bairro:String(o.bairro||'').trim()||b,dia:DIAS.find(d=>norm(o.dia).startsWith(norm(d)))||String(o.dia||''),hora:String(o.hora||'').slice(0,5),kids:/^s/i.test(o.kids||''),lat:lb?BZ[b][1]:o.lat,lng:lb?BZ[b][2]:o.lng,aprox:lb||!!o.aprox}}
@@ -310,7 +313,7 @@ async function refresh(){
 function sync(p,c){if(!API)return;api({acao:'atualizar',id:p.id,...c}).then(r=>{if(!r.ok)toast(r.erro=='coord'?'Só a coordenação pode fazer isso':'Não salvou na planilha. Tente de novo.')}).catch(()=>toast('Sem conexão: a mudança não foi para a planilha'))}
 setInterval(()=>{if(!document.hidden)refresh()},60000);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
-const S={tab:'pessoas',f:'todas',q:'',cq:'',cf:'todas',zoom:1,lc:true,lp:true,heat:false,sel:null,focus:null,add:false,move:null,center:null};
+const S={tab:'pessoas',f:'todas',q:'',cq:'',cf:'todas',lc:true,lb:true,lp:true,heat:false,sel:null,focus:null,add:false,move:null,center:null};
 
 const R=Math.PI/180;
 const dist=(a,b,c,d)=>{const x=Math.sin((c-a)*R/2)**2+Math.cos(a*R)*Math.cos(c*R)*Math.sin((d-b)*R/2)**2;return 12742*Math.asin(Math.sqrt(x))};
@@ -327,6 +330,7 @@ const badge=k=>{const e=ET[ETI[k]];return `<span class="badge" style="color:${e.
 const opts=(a,v)=>a.map(x=>`<option${x==v?' selected':''}>${esc(x)}</option>`).join('');
 const bOpts=v=>`<option value="">Escolha o bairro</option>`+[...BAIRROS].sort((a,b)=>a[0].localeCompare(b[0])).map(b=>`<option${b[0]==v?' selected':''}>${esc(b[0])}</option>`).join('');
 const cLine=c=>`${esc(c.bairro)} · ${esc(c.dia)} ${hr(c.hora)}`;
+const rota=(p,c)=>`<a class="small" style="display:inline-block;margin:0 0 8px;font-weight:700;color:var(--wine2)" href="https://www.google.com/maps/dir/?api=1&origin=${p.lat},${p.lng}&destination=${c.lat},${c.lng}&travelmode=driving" target="_blank" rel="noopener">Ver rota e tempo no Google Maps ↗</a>`;
 const kidsB=c=>c.kids?'<span class="badge kids">Kids</span>':'';
 const WAI=`<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm0 18.2c-1.5 0-3-.4-4.3-1.2l-.3-.2-3 .8.8-2.9-.2-.3A8.2 8.2 0 1 1 12 20.2zm4.5-6.1c-.2-.1-1.5-.7-1.7-.8-.2-.1-.4-.1-.6.1l-.8 1c-.1.2-.3.2-.5.1a6.7 6.7 0 0 1-3.3-2.9c-.2-.4.2-.4.7-1.3.1-.2 0-.3 0-.4l-.8-1.8c-.2-.5-.4-.4-.6-.4h-.5a1 1 0 0 0-.7.3 3 3 0 0 0-.9 2.2 5.2 5.2 0 0 0 1.1 2.7 11.8 11.8 0 0 0 4.5 4c1.7.7 2.3.8 3.2.6.5-.1 1.5-.6 1.7-1.2.2-.6.2-1.1.2-1.2-.1-.1-.3-.2-.5-.3z"/></svg>`;
 const LOCK=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="10" width="16" height="11" rx="2.5"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>`;
@@ -397,8 +401,8 @@ function ficha(id){
   <label>Etapa</label><div class="stp">${ET.map((e,j)=>`<button data-act="etapa" data-id="${esc(p.id)}" data-k="${e.k}" style="${j==i?`background:${e.c};border-color:${e.c};color:#fff`:''}">${e.n}</button>`).join('')}</div>
   ${admin?`<label for="respIn">Responsável pelo contato</label><div class="row"><input id="respIn" class="grow" style="width:auto" list="dlResp" value="${esc(p.resp||'')}" placeholder="Nome de quem vai ligar"><button class="btn ghost sm" data-act="resp" data-id="${esc(p.id)}">Salvar</button></div><datalist id="dlResp">${[...new Set(db.pessoas.flatMap(x=>[x.por,x.resp]).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`:(p.resp?`<p class="small mut" style="margin:10px 0 0">Responsável: <b>${esc(p.resp)}</b></p>`:'')}
   <label>${c?'Célula':'Células mais perto de casa'}</label>${!c&&!BZ[p.bairro]&&bairroDe(p.bairro)=='Centro'&&norm(p.bairro)!='centro'?'<p class="small mut" style="margin:0 0 8px">Mora fora da lista de bairros ('+esc(p.bairro)+'). As distâncias são a partir do Centro: confira com a pessoa qual célula fica melhor.</p>':''}
-  ${c?`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]}"></span><b class="grow">${esc(c.lider)}</b><span class="km">${km(dist(p.lat,p.lng,c.lat,c.lng))}</span></div><div class="mut small" style="margin:4px 0 10px">${cLine(c)} ${kidsB(c)}</div><div class="row">${c.tel?`<a class="btn wa sm grow" href="${wa(c.tel,msgL(p,c))}" target="_blank" rel="noopener">Avisar o líder</a>`:'<span class="small mut grow">A coordenação avisa o líder.</span>'}<button class="btn ghost sm" data-act="trocar" data-id="${esc(p.id)}">Trocar célula</button></div></div>`
-  :`<div class="sug">${near.map(({c,d})=>`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]}"></span><b class="grow">${esc(c.lider)}</b><span class="km">${km(d)}</span></div><div class="mut small" style="margin:4px 0 10px">${cLine(c)} ${kidsB(c)}</div><button class="btn sm full" data-act="enc" data-id="${esc(p.id)}" data-c="${c.id}">Encaminhar para esta célula</button></div>`).join('')}</div>
+  ${c?`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]}"></span><b class="grow">${esc(c.lider)}</b><span class="km">${km(dist(p.lat,p.lng,c.lat,c.lng))}</span></div><div class="mut small" style="margin:4px 0 6px">${cLine(c)} ${kidsB(c)}</div>${rota(p,c)}<div class="row">${c.tel?`<a class="btn wa sm grow" href="${wa(c.tel,msgL(p,c))}" target="_blank" rel="noopener">Avisar o líder</a>`:'<span class="small mut grow">A coordenação avisa o líder.</span>'}<button class="btn ghost sm" data-act="trocar" data-id="${esc(p.id)}">Trocar célula</button></div></div>`
+  :`<div class="sug">${near.map(({c,d})=>`<div class="card"><div class="row"><span class="dot" style="background:${DC[c.dia]}"></span><b class="grow">${esc(c.lider)}</b><span class="km">${km(d)}</span></div><div class="mut small" style="margin:4px 0 6px">${cLine(c)} ${kidsB(c)}</div>${rota(p,c)}<button class="btn sm full" data-act="enc" data-id="${esc(p.id)}" data-c="${c.id}">Encaminhar para esta célula</button></div>`).join('')}</div>
   <label for="outraC">Ou escolha outra célula</label><div class="row"><select id="outraC" class="grow" style="width:auto"><option value="">Todas as células, da mais perto à mais longe</option>${nearest(p.lat,p.lng,999).map(({c,d})=>`<option value="${c.id}">${esc(c.lider)} · ${esc(c.dia)} ${hr(c.hora)} · ${esc(c.bairro)} · ${km(d)}</option>`).join('')}</select><button class="btn sm" data-act="encOutra" data-id="${esc(p.id)}">Encaminhar</button></div>${near[0]&&near[0].d>2.5?`<p class="small" style="color:#d9467f;font-weight:600">A célula mais perto fica a ${km(near[0].d)}. Esse bairro pode precisar de uma célula nova.</p>`:''}`}
   <label for="lemb">Lembrete para ligar</label><div class="row"><input id="lemb" type="date" value="${esc(p.lemb)}" class="grow" style="width:auto"><button class="btn ghost sm" data-act="lemb" data-id="${esc(p.id)}">Salvar</button></div>
   <label for="nt">Anotações</label>
@@ -420,13 +424,13 @@ function formFields(){
   <div id="nBoW" hidden><label for="nBo">Cidade e bairro</label><input id="nBo" placeholder="Ex.: Sertãozinho, Centro ou zona rural de Cravinhos"></div>
   <label for="nOr">Pedido de oração (opcional)</label><textarea id="nOr"></textarea>`;
 }
-function readForm(){return{nome:$('#nNome').value.trim(),tel:$('#nTel').value.trim(),b:$('#nB').value=='__outro'?$('#nBo').value.trim():$('#nB').value,civil:$('#nC').value,filhos:$('#nFi').value.trim(),prim:document.querySelector('input[name=prim]:checked').value=='1',orig:$('#nO').value.trim(),orac:$('#nOr').value.trim()}}
+function readForm(){return{nome:$('#nNome').value.trim(),tel:$('#nTel').value.trim(),b:$('#nB').value=='__outro'?$('#nBo').value.trim():$('#nB').value,outro:$('#nB').value=='__outro',civil:$('#nC').value,filhos:$('#nFi').value.trim(),prim:document.querySelector('input[name=prim]:checked').value=='1',orig:$('#nO').value.trim(),orac:$('#nOr').value.trim()}}
 function dupOf(f){const d=digits(f.tel),n=f.nome.toLowerCase();return db.pessoas.find(p=>(d.length>=8&&digits(p.tel).endsWith(d.slice(-8)))||p.nome.toLowerCase()==n)}
 async function enviar(d,por,btn){
   if(!API){const p=addPessoa(d,por);toast('Cadastro salvo');return p}
   if(btn){btn.disabled=true;btn.textContent='Enviando…'}
-  try{const r=await api({acao:'cadastrar',p:{nome:d.nome,tel:d.tel,bairro:d.b,prim:d.prim,orig:d.orig,civil:d.civil,filhos:d.filhos,orac:d.orac,por}});
-    if(!r.ok)throw new Error(r.erro);const p=addPessoa(d,por);p.id=r.id;p.hora=(String(r.data).match(/\d{2}:\d{2}/)||[p.hora])[0];save();toast('Cadastro salvo na planilha');return p}
+  try{const r=await api({acao:'cadastrar',p:{outro:!!d.outro,nome:d.nome,tel:d.tel,bairro:d.b,prim:d.prim,orig:d.orig,civil:d.civil,filhos:d.filhos,orac:d.orac,por}});
+    if(!r.ok)throw new Error(r.erro);const p=addPessoa(d,por);p.id=r.id;p.hora=(String(r.data).match(/\d{2}:\d{2}/)||[p.hora])[0];if(r.lat!=null){p.lat=r.lat;p.lng=r.lng}save();toast('Cadastro salvo na planilha');return p}
   catch(e){toast(e.message=='dados'?'Confira o nome e o WhatsApp':'Não consegui enviar. Confira a internet e tente de novo.');return null}
   finally{if(btn){btn.disabled=false;btn.textContent=btn.dataset.lbl||'Salvar'}}
 }
@@ -501,61 +505,44 @@ function renderVisit(){
   <button type="button" class="btn ghost full" style="margin-top:10px" data-act="unvisit">Voltar ao app (demo)</button></form>`;
 }
 
-/* ---------- MAPA ---------- */
-const B={n:-21.104,s:-21.276,w:-47.892,e:-47.706};
-const MH=Math.round(1000*((B.n-B.s)/(B.e-B.w))/0.933);
-const CITY=[[-21.112,-47.84],[-21.107,-47.80],[-21.117,-47.76],[-21.14,-47.733],[-21.17,-47.713],[-21.195,-47.71],[-21.216,-47.735],[-21.236,-47.765],[-21.252,-47.788],[-21.27,-47.80],[-21.272,-47.83],[-21.255,-47.852],[-21.225,-47.869],[-21.195,-47.879],[-21.16,-47.874],[-21.13,-47.862]];
-const ANEL=[[-21.128,-47.852],[-21.122,-47.80],[-21.14,-47.762],[-21.172,-47.742],[-21.21,-47.748],[-21.236,-47.778],[-21.242,-47.82],[-21.218,-47.856],[-21.176,-47.866]];
-let mro=null,MK=1;
+/* ---------- MAPA (mapa real: Leaflet + OpenStreetMap) ---------- */
+let LM=null,LG=null;
 function vMapa(){
   $('#view').innerHTML=`<div class="vh"><h2>Mapa das células</h2></div>
   <div id="addbar"></div>
-  <div class="mtools"><div class="chips" style="padding:0"><button class="chip" data-act="lay" data-id="lc" aria-pressed="${S.lc}">Células</button><button class="chip" data-act="lay" data-id="lp" aria-pressed="${S.lp}">Pessoas</button><button class="chip" data-act="lay" data-id="heat" aria-pressed="${S.heat}">Calor</button></div>
-  <div class="zoom"><button data-act="zoom" data-id="-1" aria-label="Afastar">−</button><button data-act="zoom" data-id="1" aria-label="Aproximar">+</button></div></div>
-  <div class="mwrap" id="mwrap"><svg id="msvg" role="img" aria-label="Mapa de Ribeirão Preto com as células"></svg></div>
-  <div class="legend">${DIAS.filter(d=>db.celulas.some(c=>c.dia==d)).map(d=>`<span><i style="background:${DC[d]}"></i>Célula de ${d.toLowerCase()}</span>`).join('')}<span><i class="pv"></i>Visitante (cor da etapa)</span></div>
-  <p class="small mut" style="margin:0">Mapa ilustrativo. Os pontos são aproximados.</p>
+  <div class="mtools"><div class="chips" style="padding:0"><button class="chip" data-act="lay" data-id="lc" aria-pressed="${S.lc}">Células</button><button class="chip" data-act="lay" data-id="lb" aria-pressed="${S.lb}">Bairros com célula</button><button class="chip" data-act="lay" data-id="lp" aria-pressed="${S.lp}">Visitantes</button><button class="chip" data-act="lay" data-id="heat" aria-pressed="${S.heat}">Calor</button></div></div>
+  <div id="lmap" class="lmap" aria-label="Mapa de Ribeirão Preto com as células e os visitantes"></div>
+  <div class="legend">${DIAS.filter(d=>db.celulas.some(c=>c.dia==d)).map(d=>`<span><i style="background:${DC[d]}"></i>Célula de ${d.toLowerCase()}</span>`).join('')}<span><i class="pv"></i>Visitante (cor da etapa)</span><span><i class="bz"></i>Bairro com célula</span></div>
+  <p class="small mut" style="margin:0">Mapa real da cidade (© OpenStreetMap). Amplie com dois dedos ou com + e −. Cada visitante aparece no bairro onde mora, localizado pelo Google Maps.</p>
   <div id="minfo" class="minfo"></div>`;
-  const w=$('#mwrap');
-  if(mro)mro.disconnect();mro=new ResizeObserver(drawMap);mro.observe(w);
-  w.addEventListener('click',mapClick);
-  addbar();info();
+  if(LM){LM.remove();LM=null}
+  if(!window.L){$('#lmap').innerHTML='<div class="empty">Não consegui carregar o mapa. Confira a internet e abra a aba de novo.</div>';return}
+  LM=L.map('lmap',{zoomControl:true}).setView([-21.19,-47.81],12);
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:19,attribution:'© OpenStreetMap'}).addTo(LM);
+  LG=L.layerGroup().addTo(LM);
+  LM.on('click',mapClick);
+  LM.on('zoomend',()=>$('#lmap')?.classList.toggle('far',LM.getZoom()<13));
+  drawMap(true);addbar();info();
+  setTimeout(()=>LM&&LM.invalidateSize(),80);
 }
-function addbar(){const a=$('#addbar');if(!a)return;const c=S.move&&cel(S.move);a.innerHTML=c?`<div class="addbar">Toque no mapa onde fica a célula de ${esc(p1(c.lider))}<button data-act="cancelmove">Cancelar</button></div>`:'';$('#mwrap')?.classList.toggle('add',!!c)}
-const sm=pts=>{const P=pts.map(([la,ln])=>[X(ln),Y(la)]);const m=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let d='M'+m(P[P.length-1],P[0]).join(' ');P.forEach((p,i)=>{const q=m(p,P[(i+1)%P.length]);d+=` Q${p[0].toFixed(1)} ${p[1].toFixed(1)} ${q[0].toFixed(1)} ${q[1].toFixed(1)}`});return d+'Z'};
-const X=ln=>(ln-B.w)/(B.e-B.w)*1000*MK, Y=la=>(B.n-la)/(B.n-B.s)*MH*MK;
-const line=pts=>'M'+pts.map(([la,ln])=>X(ln).toFixed(1)+' '+Y(la).toFixed(1)).join(' L');
-function drawMap(){
-  const w=$('#mwrap'),s=$('#msvg');if(!w||!s)return;
-  const W0=w.getBoundingClientRect().width;if(!W0)return;
-  MK=W0*S.zoom/1000;const Wd=1000*MK,Hd=MH*MK;
-  s.setAttribute('width',Wd);s.setAttribute('height',Hd);s.setAttribute('viewBox',`0 0 ${Wd} ${Hd}`);
-  const hh=Math.min(Hd,Math.max(320,innerHeight*.62));if(Math.abs(w.clientHeight-hh)>2)w.style.height=hh+'px';
-  const lab=S.zoom>=1.8,P=db.pessoas;
-  let h=`<defs><radialGradient id="hg"><stop offset="0" stop-color="#6c4cc4" stop-opacity=".5"/><stop offset="1" stop-color="#6c4cc4" stop-opacity="0"/></radialGradient><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1.5" stdDeviation="1.5" flood-opacity=".35"/></filter></defs>
-  <rect width="${Wd}" height="${Hd}" fill="var(--mapbg)"/>
-  <path d="${sm(CITY)}" fill="var(--city)" stroke="var(--line)" stroke-width="2"/>
-  <path d="${line([[-21.236,-47.776],[-21.21,-47.79],[-21.19,-47.805],[-21.172,-47.815],[-21.15,-47.83],[-21.124,-47.845],[-21.104,-47.852]])}" fill="none" stroke="var(--water)" stroke-width="${Math.max(2.5,4*MK)}" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="${sm(ANEL)}" fill="none" stroke="var(--road)" stroke-width="${Math.max(3,6*MK)}"/>
-  <path d="${line([[-21.188,-47.812],[-21.22,-47.81],[-21.248,-47.812],[-21.264,-47.817]])}" fill="none" stroke="var(--road)" stroke-width="${Math.max(2.5,4.5*MK)}" stroke-linecap="round"/>
-  <path d="${line([[-21.104,-47.878],[-21.16,-47.873],[-21.21,-47.867],[-21.276,-47.856]])}" fill="none" stroke="var(--hw)" stroke-width="${Math.max(4,8*MK)}" stroke-linecap="round"/>`;
-  if(lab)h+=`<g font-size="11" fill="var(--mut)" font-weight="600" font-style="italic"><text x="${X(-47.882)}" y="${Y(-21.25)}" transform="rotate(-82 ${X(-47.882)} ${Y(-21.25)})">Rod. Anhanguera</text><text x="${X(-47.807)}" y="${Y(-21.235)}" transform="rotate(86 ${X(-47.807)} ${Y(-21.235)})">Av. Pres. Vargas</text><text x="${X(-47.775)}" y="${Y(-21.226)}">Anel Viário</text></g>`;
-  if(S.heat)h+=P.map(p=>`<circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="${70*MK}" fill="url(#hg)"/>`).join('');
-  h+=`<g font-size="11" font-weight="600" fill="var(--mut)" text-anchor="middle" style="paint-order:stroke;stroke:var(--mapbg);stroke-width:3px">${BAIRROS.filter(b=>lab||b[3]).map(b=>`<text x="${X(b[2])}" y="${Y(b[1])+22}">${esc(b[0])}</text>`).join('')}</g>`;
+function addbar(){const a=$('#addbar');if(!a)return;const c=S.move&&cel(S.move);a.innerHTML=c?`<div class="addbar">Toque no mapa onde fica a célula de ${esc(p1(c.lider))}<button data-act="cancelmove">Cancelar</button></div>`:'';$('#lmap')?.classList.toggle('add',!!c)}
+const triIcon=(col,big)=>{const w=big?34:26,h=big?31:24;return L.divIcon({className:'tri',html:`<svg width="${w}" height="${h}" viewBox="0 0 26 24"><polygon points="13,2 24,21 2,21" fill="${col}" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg>`,iconSize:[w,h],iconAnchor:[w/2,h*.62]})};
+function bairrosComCelula(){const g={};for(const c of db.celulas){const k=norm(c.bairro).replace(/^(jd|jardim)\.?\s+/,'jardim ').trim();(g[k]=g[k]||{nome:String(c.bairro).trim(),pts:[]}).pts.push([c.lat,c.lng])}
+  return Object.values(g).map(x=>{const la=x.pts.reduce((a,p)=>a+p[0],0)/x.pts.length,ln=x.pts.reduce((a,p)=>a+p[1],0)/x.pts.length;const r=Math.max(450,...x.pts.map(p=>dist(la,ln,p[0],p[1])*1000+250));return{nome:x.nome,n:x.pts.length,c:[la,ln],r}})}
+function drawMap(fit){
+  if(!LM)return;LG.clearLayers();
+  const P=db.pessoas.filter(p=>p.lat!=null&&p.lng!=null);
+  if(S.lb)for(const b of bairrosComCelula())L.circle(b.c,{radius:b.r,color:'#4d2a82',weight:1.5,dashArray:'5 5',fillColor:'#72c4b4',fillOpacity:.2,interactive:false}).bindTooltip(`${esc(b.nome)}${b.n>1?' · '+b.n+' células':''}`,{permanent:true,direction:'center',className:'bzlab'}).addTo(LG);
+  if(S.heat)P.forEach(p=>L.circle([p.lat,p.lng],{radius:500,stroke:false,fillColor:'#6c4cc4',fillOpacity:.13,interactive:false}).addTo(LG));
   const fp=S.focus&&per(S.focus);
-  if(fp)h+=nearest(fp.lat,fp.lng,3).map(({c,d})=>{const x1=X(fp.lng),y1=Y(fp.lat),x2=X(c.lng),y2=Y(c.lat);return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--ink)" stroke-width="2" stroke-dasharray="5 5" opacity=".6"/><g transform="translate(${x1+(x2-x1)*.72} ${y1+(y2-y1)*.72})"><rect x="-28" y="-11" width="56" height="22" rx="11" fill="var(--ink)"/><text text-anchor="middle" y="4.5" font-size="12" font-weight="800" fill="var(--bg)">${km(d)}</text></g>`}).join('');
-  if(S.lp)h+=P.map(p=>`<g data-p="${esc(p.id)}" style="cursor:pointer"><circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="14" fill="transparent"/><circle cx="${X(p.lng)}" cy="${Y(p.lat)}" r="5.5" fill="${ET[ETI[p.etapa]].c}" stroke="#fff" stroke-width="1.8"/></g>`).join('');
-  if(S.lc)h+=db.celulas.map(c=>{const x=X(c.lng),y=Y(c.lat),col=DC[c.dia]||'#4d2a82',sel=S.sel==c.id;return `<g data-c="${c.id}" style="cursor:pointer">${sel?`<circle cx="${x}" cy="${y}" r="19" fill="${col}" opacity=".25"/>`:''}<circle cx="${x}" cy="${y}" r="18" fill="transparent"/><polygon filter="url(#sh)" points="${x},${y-10} ${x-9},${y+6} ${x+9},${y+6}" fill="${col}" stroke="#fff" stroke-width="2" stroke-linejoin="round"/>${lab?`<text x="${x}" y="${y-13}" text-anchor="middle" font-size="10.5" font-weight="700" fill="var(--ink)" style="paint-order:stroke;stroke:var(--city);stroke-width:3px">${esc(p1(c.lider))}</text>`:''}</g>`}).join('');
-  if(fp)h+=`<g><circle cx="${X(fp.lng)}" cy="${Y(fp.lat)}" r="13" fill="#4d2a82" stroke="#fff" stroke-width="3"/><text x="${X(fp.lng)}" y="${Y(fp.lat)+4}" text-anchor="middle" font-size="10" font-weight="800" fill="#fff">${esc(ini(fp.nome))}</text></g>`;
-  s.innerHTML=h;
-  if(S.center){const [la,ln]=S.center;S.center=null;w.scrollLeft=X(ln)-w.clientWidth/2;w.scrollTop=Y(la)-w.clientHeight/2}
+  if(fp&&fp.lat!=null)nearest(fp.lat,fp.lng,3).forEach(({c,d})=>L.polyline([[fp.lat,fp.lng],[c.lat,c.lng]],{color:'#131522',weight:2,dashArray:'6 6',opacity:.7}).bindTooltip(km(d),{permanent:true,direction:'center',className:'kmlab'}).addTo(LG));
+  if(S.lp)P.forEach(p=>L.circleMarker([p.lat,p.lng],{radius:fp&&fp.id==p.id?10:7,color:'#fff',weight:2,fillColor:ET[ETI[p.etapa]].c,fillOpacity:1}).bindTooltip(`${esc(p.nome)} · ${esc(p.bairro)}`).on('click',e=>{L.DomEvent.stop(e);if(S.move)return mapClick(e);S.focus=p.id;S.sel=null;drawMap();info()}).addTo(LG));
+  if(S.lc)db.celulas.forEach(c=>L.marker([c.lat,c.lng],{icon:triIcon(DC[c.dia]||'#4d2a82',S.sel==c.id),zIndexOffset:S.sel==c.id?1000:500,title:`${c.lider} · ${c.dia} ${hr(c.hora)}`}).on('click',e=>{L.DomEvent.stop(e);if(S.move)return mapClick(e);S.sel=c.id;S.focus=null;drawMap();info();$('#minfo').scrollIntoView({behavior:'smooth',block:'nearest'})}).addTo(LG));
+  if(fit){if(S.center){LM.setView(S.center,15);S.center=null}else{const pts=[...db.celulas.map(c=>[c.lat,c.lng]),...P.map(p=>[p.lat,p.lng])];if(pts.length)LM.fitBounds(pts,{padding:[24,24],maxZoom:14})}}
 }
 function mapClick(e){
-  const s=$('#msvg'),r=s.getBoundingClientRect();
-  if(S.move){const c=cel(S.move);const x=(e.clientX-r.left)/MK,y=(e.clientY-r.top)/MK;c.lng=+(B.w+x/1000*(B.e-B.w)).toFixed(5);c.lat=+(B.n-y/MH*(B.n-B.s)).toFixed(5);c.aprox=false;save();if(API)api({acao:'salvarCelula',c:{id:c.id,lat:c.lat,lng:c.lng,aprox:false}}).then(r=>{if(!r.ok)toast('Não salvou o local na planilha')}).catch(()=>toast('Sem conexão: o local não foi para a planilha'));S.sel=c.id;S.move=null;addbar();drawMap();info();toast('Local da célula atualizado');return}
-  const c=e.target.closest('[data-c]'),p=e.target.closest('[data-p]');
-  if(c){S.sel=c.dataset.c;S.focus=null;drawMap();info();$('#minfo').scrollIntoView({behavior:'smooth',block:'nearest'})}
-  else if(p){S.focus=p.dataset.p;S.sel=null;drawMap();info()}
+  if(S.move){const c=cel(S.move);c.lat=+e.latlng.lat.toFixed(6);c.lng=+e.latlng.lng.toFixed(6);c.aprox=false;save();if(API)api({acao:'salvarCelula',c:{id:c.id,lat:c.lat,lng:c.lng,aprox:false}}).then(r=>{if(!r.ok)toast('Não salvou o local na planilha')}).catch(()=>toast('Sem conexão: o local não foi para a planilha'));S.sel=c.id;S.move=null;addbar();drawMap();info();toast('Local da célula atualizado');return}
+  if(S.sel||S.focus){S.sel=null;S.focus=null;drawMap();info()}
 }
 function info(){
   const m=$('#minfo');if(!m)return;const c=S.sel&&cel(S.sel),p=S.focus&&per(S.focus);
@@ -618,17 +605,16 @@ document.addEventListener('click',e=>{
   else if(a=='resp'){const p=per(id);p.resp=$('#respIn').value.trim();note(p,'Responsável: '+(p.resp||'nenhum'));save();sync(p,{resp:p.resp,nota:'Responsável: '+(p.resp||'nenhum')});ficha(id);toast('Responsável atualizado')}
   else if(a=='lemb'){const p=per(id);p.lemb=$('#lemb').value;save();sync(p,{lemb:brYMD(p.lemb)});toast(p.lemb?'Lembrete salvo para '+fmtD(p.lemb):'Lembrete removido');if(S.tab=='pessoas')renderList()}
   else if(a=='del'){if(!t.dataset.arm){t.dataset.arm=1;t.textContent='Toque de novo para confirmar';return}const pd=per(id);db.pessoas=db.pessoas.filter(p=>p.id!=id);save();if(pd)sync(pd,{excluir:true});closeSheet();renderView();toast('Cadastro excluído')}
-  else if(a=='vermapa'){closeSheet();const p=per(id);S.tab='mapa';S.focus=id;S.sel=null;S.lp=true;S.zoom=Math.max(S.zoom,1.8);S.center=[p.lat,p.lng];renderView();scrollTo(0,0)}
-  else if(a=='mapc'){closeSheet();const c=cel(id);S.tab='mapa';S.sel=id;S.focus=null;S.lc=true;S.zoom=Math.max(S.zoom,1.8);S.center=[c.lat,c.lng];renderView();scrollTo(0,0)}
-  else if(a=='movec'){closeSheet();const c=cel(id);S.tab='mapa';S.move=id;S.sel=id;S.focus=null;S.lc=true;S.zoom=Math.max(S.zoom,2.4);S.center=[c.lat,c.lng];renderView();scrollTo(0,0);toast('Toque no local certo da célula')}
+  else if(a=='vermapa'){closeSheet();const p=per(id);S.tab='mapa';S.focus=id;S.sel=null;S.lp=true;S.center=[p.lat,p.lng];renderView();scrollTo(0,0)}
+  else if(a=='mapc'){closeSheet();const c=cel(id);S.tab='mapa';S.sel=id;S.focus=null;S.lc=true;S.center=[c.lat,c.lng];renderView();scrollTo(0,0)}
+  else if(a=='movec'){closeSheet();const c=cel(id);S.tab='mapa';S.move=id;S.sel=id;S.focus=null;S.lc=true;S.center=[c.lat,c.lng];renderView();scrollTo(0,0);toast('Toque no local certo da célula')}
   else if(a=='cancelmove'){S.move=null;addbar()}
   else if(a=='lay'){S[id]=!S[id];t.setAttribute('aria-pressed',S[id]);drawMap()}
-  else if(a=='zoom'){const z=[1,1.4,1.8,2.4,3.2];let i=z.indexOf(S.zoom);if(i<0)i=0;i=Math.max(0,Math.min(z.length-1,i+Number(id)));const w=$('#mwrap'),cx=(w.scrollLeft+w.clientWidth/2)/MK,cy=(w.scrollTop+w.clientHeight/2)/MK;S.zoom=z[i];drawMap();w.scrollLeft=cx*MK-w.clientWidth/2;w.scrollTop=cy*MK-w.clientHeight/2}
   else if(a=='desel'){S.sel=null;S.focus=null;drawMap();info()}
   else if(a=='newc'){celForm(null)}
   else if(a=='editc'){celForm(id)}
   else if(a=='delc'){if(!t.dataset.arm){t.dataset.arm=1;t.textContent='Toque de novo para remover';return}if(API)api({acao:'excluirCelula',id}).then(r=>{if(!r.ok)toast('Não removeu da planilha')}).catch(()=>toast('Sem conexão: não removeu da planilha'));db.celulas=db.celulas.filter(c=>c.id!=id);db.pessoas.forEach(p=>{if(p.celula==id)p.celula=null});save();S.sel=null;closeSheet();renderView();toast('Célula removida')}
-  else if(a=='gomap'){const b=BZ[id];S.tab='mapa';S.heat=true;S.lp=true;S.sel=null;S.focus=null;S.zoom=Math.max(S.zoom,1.8);S.center=[b[1],b[2]];renderView();scrollTo(0,0)}
+  else if(a=='gomap'){const b=BZ[id];S.tab='mapa';S.heat=true;S.lp=true;S.sel=null;S.focus=null;S.center=[b[1],b[2]];renderView();scrollTo(0,0)}
   else if(a=='copy'){doCopy(copyP(),'Planilha')}
   else if(a=='copyc'){doCopy(copyC(),'Lista de células')}
   else if(a=='visit'){S.vok=null;location.hash='visitante'}
