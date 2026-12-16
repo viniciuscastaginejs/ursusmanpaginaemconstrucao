@@ -560,6 +560,7 @@ function info(){
 function vPainel(){
   const P=db.pessoas,N=P.length||1;
   const reach=k=>P.filter(p=>rk(p.etapa)>=rk(k)).length;
+  const cnt=k=>P.filter(p=>p.etapa==k).length,barE=e=>{const n=cnt(e.k);return `<div class="bar" data-act="fase" data-k="${e.k}" role="button" style="cursor:pointer"><span>${e.n}</span><span class="tr"><i style="width:${n/N*100}%;background:${e.c}"></i></span><b>${n}</b></div>`};
   const nov=P.filter(p=>since(p.data)<=7).length;
   const lem=P.filter(p=>p.lemb&&p.lemb<=today()).sort((a,b)=>a.lemb.localeCompare(b.lemb));
   const gaps={};P.forEach(p=>{const d=nearest(p.lat,p.lng,1)[0]?.d||0;if(d>2.5){(gaps[p.bairro]=gaps[p.bairro]||{n:0,d:0}).n++;gaps[p.bairro].d=Math.max(gaps[p.bairro].d,d)}});
@@ -568,13 +569,13 @@ function vPainel(){
   const cd=DIAS.map(d=>[d,db.celulas.filter(c=>c.dia==d).length]).filter(x=>x[1]);const cm=Math.max(...cd.map(x=>x[1]),1);
   const eq={};P.forEach(p=>{const k=p.resp||p.por||'Sem responsável';(eq[k]=eq[k]||[]).push(p)});
   $('#view').innerHTML=`<div class="vh"><h2>${reach('cel')} de ${P.length} já chegaram a uma célula</h2></div>
-  <div class="kpis"><div class="card kpi"><span>Visitantes</span><b>${P.length}</b></div><div class="card kpi"><span>Novos em 7 dias</span><b>${nov}</b></div><div class="card kpi"><span>Já contatados</span><b>${Math.round(reach('msg')/N*100)}%</b></div><div class="card kpi"><span>Em célula</span><b style="color:var(--leafd)">${Math.round(reach('cel')/N*100)}%</b></div></div>
+  <div class="kpis"><div class="card kpi"><span>Visitantes</span><b>${P.length}</b></div><div class="card kpi"><span>Novos em 7 dias</span><b>${nov}</b></div><div class="card kpi"><span>Já contatados</span><b>${Math.round(P.filter(p=>p.etapa!='novo').length/N*100)}%</b></div><div class="card kpi"><span>Em célula</span><b style="color:var(--leafd)">${Math.round(reach('cel')/N*100)}%</b></div></div>
   <div class="card sec"><h3>Ligar hoje · ${lem.length}</h3>${lem.length?lem.map(p=>`<div class="li"><span><b>${esc(p.nome)}</b><br><span class="small mut">${p.lemb<today()?'atrasado desde '+fmtD(p.lemb):'hoje'}${p.resp?' · '+esc(p.resp):''}</span></span><button class="btn ghost sm" data-act="open" data-id="${esc(p.id)}">Abrir</button></div>`).join(''):'<p class="mut small" style="margin:0">Nenhum lembrete para hoje.</p>'}</div>
-  <div class="card sec"><h3>Trilha da conexão</h3>${ET.filter(e=>e.r>=0).map(e=>{const n=reach(e.k);return `<div class="bar"><span>${e.n}</span><span class="tr"><i style="width:${n/N*100}%;background:${e.c}"></i></span><b>${n}</b></div>`}).join('')}<p class="small mut" style="margin:6px 0 0">Quantas pessoas já passaram por cada passo da trilha. ${P.filter(p=>rk(p.etapa)<0).length} fora da trilha (número errado, não responde ou sem interesse).</p></div>
+  <div class="card sec"><h3>Trilha da conexão</h3>${ET.filter(e=>e.r>=0).map(barE).join('')}<div class="small mut" style="margin:12px 0 6px;font-weight:700">Fora da trilha</div>${ET.filter(e=>e.r<0).map(barE).join('')}<p class="small mut" style="margin:6px 0 0">Quantas pessoas estão em cada fase agora. Toque numa fase para ver a lista.</p></div>
   <div class="card sec"><h3>Células por dia · ${db.celulas.length}</h3>${cd.map(([d,n])=>`<div class="bar"><span>${d}</span><span class="tr"><i style="width:${n/cm*100}%;background:${DC[d]}"></i></span><b>${n}</b></div>`).join('')}<p class="small mut" style="margin:6px 0 0">${db.celulas.filter(c=>c.kids).length} têm célula kids · ${db.celulas.filter(c=>c.aprox).length} com local aproximado no mapa.</p></div>
   <div class="card sec"><h3>Onde abrir uma célula nova</h3>${gl.length?gl.map(([b,g])=>`<div class="li"><span><b>${esc(b)}</b><br><span class="small mut">${g.n} ${g.n==1?'visitante':'visitantes'} · célula mais perto a ${km(g.d)}</span></span><button class="btn ghost sm" data-act="gomap" data-id="${esc(b)}">Ver</button></div>`).join(''):'<p class="mut small" style="margin:0">Todo mundo tem célula a menos de 2,5 km.</p>'}</div>
   <div class="card sec"><h3>Bairros que mais trazem visitantes</h3>${bl.map(([b,n])=>`<div class="bar"><span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(b)}</span><span class="tr"><i style="width:${n/bm*100}%;background:var(--wine2)"></i></span><b>${n}</b></div>`).join('')}</div>
-  <div class="card sec"><h3>Equipe</h3>${Object.entries(eq).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const c=L.filter(p=>rk(p.etapa)>=1).length;return `<div class="li"><span><b>${esc(k)}</b><br><span class="small mut">${L.length} ${L.length==1?'pessoa':'pessoas'} · ${Math.round(c/L.length*100)}% contatadas</span></span></div>`}).join('')}</div>
+  <div class="card sec"><h3>Equipe</h3>${Object.entries(eq).sort((a,b)=>b[1].length-a[1].length).map(([k,L])=>{const c=L.filter(p=>p.etapa!='novo').length;return `<div class="li"><span><b>${esc(k)}</b><br><span class="small mut">${L.length} ${L.length==1?'pessoa':'pessoas'} · ${Math.round(c/L.length*100)}% contatadas</span></span></div>`}).join('')}</div>
   <div class="card sec visitcard"><h3>Cartão de visitante</h3><p class="small" style="margin:0 0 12px">Na versão final, um QR code na recepção abre este formulário no celular do visitante e o cadastro cai direto aqui.</p><button class="btn leaf full" data-act="visit">Abrir como visitante</button></div>`;
 }
 
@@ -598,6 +599,7 @@ document.addEventListener('click',e=>{
   else if(a=='adm'){if(admin){admin=false;LS.set('-adm',null);stripSec();token='';if(API){db.pessoas.forEach(p=>{p.civil='';p.filhos='';p.orac=''});db.celulas.forEach(c=>{c.tel='';c.end=''});save();refresh()}render();toast('Você saiu da coordenação')}else admSheet()}
   else if(a=='nome'){nomeSheet()}
   else if(a=='f'){S.f=id;vPessoas()}
+  else if(a=='fase'){S.f=t.dataset.k;S.tab='pessoas';scrollTo(0,0);renderView()}
   else if(a=='cf'){S.cf=id;vCelulas()}
   else if(a=='open'){ficha(id)}
   else if(a=='openc'){celSheet(id)}
