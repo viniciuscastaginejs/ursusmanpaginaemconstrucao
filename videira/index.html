@@ -41,6 +41,7 @@ label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
 .brand img{display:block;height:34px;width:auto}.brand.big{padding:8px 14px}.brand.big img{height:52px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.msgm{margin:10px 0 4px;padding:10px 14px}.msgm summary{cursor:pointer;list-style:none}.msgm summary::-webkit-details-marker{display:none}.msgm summary::before{content:'▸ ';color:var(--mut)}.msgm[open] summary::before{content:'▾ '}.msgm textarea{width:100%;margin-top:10px;box-sizing:border-box;font:inherit;font-size:14px;padding:10px;border-radius:10px;border:1.5px solid var(--line);background:transparent;color:inherit;resize:vertical}
 </style>
 </head>
 <body>
@@ -325,6 +326,7 @@ const km=d=>d<1?Math.round(d*1000)+' m':d.toFixed(1).replace('.',',')+' km';
 const digits=t=>String(t||'').replace(/\D/g,'').replace(/^0+/,'');
 const fone=t=>{const d=digits(t);return d.length==11?`(${d.slice(0,2)}) ${d.slice(2,7)}-${d.slice(7)}`:d.length==10?`(${d.slice(0,2)}) ${d.slice(2,6)}-${d.slice(6)}`:t};
 const wa=(t,m)=>`https://wa.me/55${digits(t)}?text=${encodeURIComponent(m)}`;
+const waP=t=>`https://wa.me/55${digits(t)}`;
 const cel=id=>db.celulas.find(c=>c.id==id);
 const per=id=>db.pessoas.find(p=>p.id==id);
 const hr=h=>String(h||'').replace(':','h').replace(/h00$/,'h');
@@ -343,6 +345,8 @@ function toast(m){const t=$('#toast');t.textContent=m;t.hidden=false;clearTimeou
 function openSheet(h){$('#panel').innerHTML='<div class="grab"></div>'+h;$('#sheet').hidden=false;document.body.style.overflow='hidden'}
 function closeSheet(){$('#sheet').hidden=true;document.body.style.overflow=''}
 const eu=()=>quem?p1(quem)+', ':'';
+const MSGK='conexao-videira-msg',msgPad=()=>`Oi, tudo bem? Aqui é ${quem?p1(quem):'[seu nome]'}, da Conexão da Videira Ribeirão Preto. Foi uma alegria ter você com a gente no culto! Posso te contar sobre as células que acontecem perto da sua casa?`;
+const msgM=()=>{try{return localStorage.getItem(MSGK)||msgPad()}catch(e){return msgPad()}};
 const msgP=p=>`Oi ${p1(p.nome)}! Aqui é ${eu()}da Conexão da Videira Ribeirão Preto. Foi uma alegria ter você com a gente no culto! Posso te contar sobre as células que acontecem perto da sua casa?`;
 const msgL=(p,c)=>`Oi ${p1(c.lider)}! Aqui é ${eu()}da Conexão. Encaminhei para a sua célula a ${p.nome}, do bairro ${p.bairro}, WhatsApp ${fone(p.tel)}. Consegue chamar essa semana? Obrigado!`;
 
@@ -377,8 +381,11 @@ function vPessoas(){
   <p class="demo">${erroRede?esc(erroRede):carregando&&!P.length?'Carregando a lista da planilha…':API?'Busque pelo nome ou telefone para ver se a pessoa já foi cadastrada. A lista vem da planilha da Conexão.':'Busque pelo nome ou telefone para ver se a pessoa já foi cadastrada. Os dados ficam salvos só neste aparelho.'}</p>
   <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="q" type="search" placeholder="Buscar nome, bairro ou telefone" value="${esc(S.q)}" aria-label="Buscar"></div>
   <div class="chips" role="group" aria-label="Filtrar">${ch.map(([k,n,c])=>`<button class="chip" data-act="f" data-id="${k}" aria-pressed="${S.f==k}">${n} · ${c}</button>`).join('')}</div>
+  <details class="card msgm" ${S.msgOpen?'open':''}><summary><b>Mensagem modelo</b><span class="small mut"> · edite, copie e cole no WhatsApp</span></summary><textarea id="msgm" rows="5" aria-label="Mensagem modelo">${esc(msgM())}</textarea><div class="row" style="margin-top:8px"><button class="btn sm grow" data-act="msgcopy">Copiar mensagem</button><button class="btn ghost sm" data-act="msgreset">Voltar ao padrão</button></div></details>
   <div id="plist"></div>`;
   $('#q').addEventListener('input',e=>{S.q=e.target.value;renderList()});
+  $('.msgm').addEventListener('toggle',e=>{S.msgOpen=e.target.open});
+  $('#msgm').addEventListener('input',e=>{try{localStorage.setItem(MSGK,e.target.value)}catch(x){}});
   renderList();
 }
 function renderList(){
@@ -389,7 +396,7 @@ function renderList(){
   $('#plist').innerHTML=`<div class="ln mut"><span>${L.length} ${L.length==1?'pessoa':'pessoas'}</span></div>`+(L.length?`<div class="list">${L.map(p=>{const e=ET[ETI[p.etapa]];return `<div class="card pc" data-act="open" data-id="${esc(p.id)}" role="button" tabindex="0">
     <div class="av" style="box-shadow:inset 0 0 0 2.5px ${e.c}">${esc(ini(p.nome))}</div>
     <div class="grow"><div class="nm">${esc(p.nome)}</div><div class="sub">${esc(p.bairro)} · ${fmtD(p.data)}${p.hora?' às '+esc(p.hora):''}${p.por?' · por '+esc(p1(p.por)):''}${p.lemb&&p.lemb<=today()?' · <b style="color:#d9467f">ligar hoje</b>':''}</div><div style="margin-top:4px">${badge(p.etapa)}</div></div>
-    <a class="icobtn wa" href="${wa(p.tel,msgP(p))}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(p.nome)}">${WAI}</a></div>`}).join('')}</div>`:`<div class="empty card">${q?'Ninguém cadastrado com esse nome ou telefone ainda.':'Ninguém aqui por enquanto.'}</div>`);
+    <a class="icobtn wa" href="${waP(p.tel)}" target="_blank" rel="noopener" aria-label="WhatsApp de ${esc(p.nome)}">${WAI}</a></div>`}).join('')}</div>`:`<div class="empty card">${q?'Ninguém cadastrado com esse nome ou telefone ainda.':'Ninguém aqui por enquanto.'}</div>`);
 }
 
 /* ---------- FICHA ---------- */
@@ -398,7 +405,7 @@ function ficha(id){
   const near=nearest(p.lat,p.lng,3),c=p.celula&&cel(p.celula),i=ETI[p.etapa];
   const F=(k,lab,v)=>(!RESTRITO.includes(k)||admin)?`<div${k=='orac'?' style="grid-column:1/-1"':''}><span>${lab}</span>${esc(v)}</div>`:'';
   openSheet(`<div class="ph"><div class="av" style="width:52px;height:52px;font-size:18px">${esc(ini(p.nome))}</div><div class="grow"><h2>${esc(p.nome)}</h2><div class="mut small">Cadastrado ${ago(p.data)} · ${fmtD(p.data)}${p.hora?' às '+esc(p.hora):''}${p.por?' · por '+esc(p.por):''}</div></div><button class="x" data-act="close" aria-label="Fechar">×</button></div>
-  <div class="row" style="margin-bottom:14px"><a class="btn wa grow" href="${wa(p.tel,msgP(p))}" target="_blank" rel="noopener">${WAI.replace('<svg','<svg width="20" height="20"')} Chamar no WhatsApp</a><button class="btn ghost" data-act="vermapa" data-id="${esc(p.id)}">Ver no mapa</button></div>
+  <div class="row" style="margin-bottom:14px"><a class="btn wa grow" href="${waP(p.tel)}" target="_blank" rel="noopener">${WAI.replace('<svg','<svg width="20" height="20"')} Chamar no WhatsApp</a><button class="btn ghost" data-act="vermapa" data-id="${esc(p.id)}">Ver no mapa</button></div>
   <div class="card facts">${F('tel','Contato',fone(p.tel))}${F('bairro','Bairro',p.bairro)}${F('prim','Primeira vez na Videira',p.prim==null?'Não informado':p.prim?'Sim':'Não')}${F('orig','Como chegou na igreja',p.orig||'—')}${F('civil','Estado civil',p.civil||'—')}${F('filhos','Filhos',p.filhos||'—')}${p.orac?F('orac','Pedido de oração',p.orac):''}</div>
   ${admin?'':`<div class="lock">${LOCK}<span>Algumas informações desta ficha ficam só para a coordenação.</span></div>`}
   <label>Trilha da conexão</label><div class="stp">${ET.map((e,j)=>`<button data-act="etapa" data-id="${esc(p.id)}" data-k="${e.k}" style="${j==i?`background:${e.c};border-color:${e.c};color:#fff`:''}">${e.n}</button>`).join('')}</div>
@@ -599,6 +606,8 @@ document.addEventListener('click',e=>{
   else if(a=='adm'){if(admin){admin=false;LS.set('-adm',null);stripSec();token='';if(API){db.pessoas.forEach(p=>{p.civil='';p.filhos='';p.orac=''});db.celulas.forEach(c=>{c.tel='';c.end=''});save();refresh()}render();toast('Você saiu da coordenação')}else admSheet()}
   else if(a=='nome'){nomeSheet()}
   else if(a=='f'){S.f=id;vPessoas()}
+  else if(a=='msgcopy'){const v=$('#msgm').value;navigator.clipboard.writeText(v).then(()=>toast('Mensagem copiada'),()=>{$('#msgm').select();toast('Selecionei o texto: copie pelo menu do celular')})}
+  else if(a=='msgreset'){try{localStorage.removeItem(MSGK)}catch(e){}$('#msgm').value=msgPad();toast('Mensagem padrão de volta')}
   else if(a=='fase'){S.f=t.dataset.k;S.tab='pessoas';scrollTo(0,0);renderView()}
   else if(a=='cf'){S.cf=id;vCelulas()}
   else if(a=='open'){ficha(id)}
